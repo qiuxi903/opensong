@@ -57,6 +57,15 @@ const SKIN_PAPER = {
   paper: '#ebe7de', porcelain: '#e9edf2',
 };
 
+// 内置 CH340/CH341 USB 串口驱动：安装器与便携包均放在 resources/drivers 下
+function driverExePath() {
+  const candidates = [
+    path.join(process.resourcesPath || '', 'drivers', 'CH340-driver.exe'),
+    path.join(ROOT, 'resources', 'drivers', 'CH340-driver.exe'),
+  ];
+  return candidates.find((p) => fs.existsSync(p)) || null;
+}
+
 function loadSettings() {
   try {
     const raw = fs.readFileSync(SETTINGS_FILE(), 'utf8');
@@ -324,6 +333,12 @@ app.whenReady().then(() => {
 
   ipcMain.handle('ports:list', () => listPorts());
   ipcMain.handle('serial:desired', (_e, name) => { desiredPort = name || ''; return true; });
+  ipcMain.handle('driver:install', async () => {
+    const exe = driverExePath();
+    if (!exe) return { ok: false, error: '未找到内置 CH340 驱动安装程序' };
+    const err = await shell.openPath(exe);
+    return err ? { ok: false, error: err, path: exe } : { ok: true, path: exe };
+  });
   ipcMain.handle('app:paths', () => ({ root: ROOT, userData: app.getPath('userData') }));
 
   wireSerialPermissions(session.defaultSession);

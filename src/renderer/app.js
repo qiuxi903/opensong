@@ -578,6 +578,15 @@ function bindEvents() {
   });
 
   $('btn-refresh-ports').addEventListener('click', refreshPorts);
+  $('btn-install-driver')?.addEventListener('click', async () => {
+    try {
+      const res = await window.api.driver?.install();
+      if (res?.ok) log('已启动 USB 串口驱动安装程序，请按提示完成安装后刷新串口');
+      else log(`驱动安装程序启动失败：${res?.error || '未找到内置驱动'}`);
+    } catch (e) {
+      log(`驱动安装程序启动失败：${e.message || e}`);
+    }
+  });
   $('btn-connect').addEventListener('click', toggleConnect);
   const gridFields = [['g-cols', 'cols'], ['g-rows', 'rows'], ['g-gapx', 'gapX'], ['g-gapy', 'gapY'], ['g-scale', 'fontScale']];
   for (const [id, key] of gridFields) {

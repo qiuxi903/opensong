@@ -30,6 +30,9 @@ contextBridge.exposeInMainWorld('api', {
     list: () => ipcRenderer.invoke('ports:list'),
   },
   log: (text) => ipcRenderer.invoke('log:append', text),
+  driver: {
+    install: () => ipcRenderer.invoke('driver:install'),
+  },
   trace: (payload) => ipcRenderer.invoke('trace:run', payload),
   serial: {
     setDesired: (name) => ipcRenderer.invoke('serial:desired', name),

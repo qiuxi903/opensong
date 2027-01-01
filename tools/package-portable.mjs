@@ -7,6 +7,7 @@ import AdmZip from 'adm-zip';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const DIST = path.join(ROOT, 'dist', 'OpenSong');
 const APP = path.join(DIST, 'resources', 'app');
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 
 function rm(p) { fs.rmSync(p, { recursive: true, force: true }); }
 function cp(src, dst) { fs.cpSync(src, dst, { recursive: true }); }
@@ -26,29 +27,42 @@ for (const item of ['electron', 'src', 'docs']) {
   if (fs.existsSync(p)) cp(p, path.join(APP, item));
 }
 
-// 3) 运行时依赖（不含 electron 包本体）
+// 3) 运行时依赖：仅按 package.json 的 dependencies 递归复制，剔除 devDependencies
 fs.mkdirSync(path.join(APP, 'node_modules'), { recursive: true });
-for (const dep of fs.readdirSync(path.join(ROOT, 'node_modules'))) {
-  if (dep === 'electron' || dep === '.bin' || dep.startsWith('@electron')) continue;
+const needed = new Set(Object.keys(pkg.dependencies || {}));
+for (let i = 0; i < [...needed].length; i++) {
+  const dep = [...needed][i];
+  const depPkg = path.join(ROOT, 'node_modules', dep, 'package.json');
+  if (!fs.existsSync(depPkg)) continue;
+  const sub = JSON.parse(fs.readFileSync(depPkg, 'utf8')).dependencies || {};
+  for (const name of Object.keys(sub)) needed.add(name);
+}
+for (const dep of needed) {
   const src = path.join(ROOT, 'node_modules', dep);
-  if (!fs.statSync(src).isDirectory()) continue;
-  cp(src, path.join(APP, 'node_modules', dep));
+  if (fs.existsSync(src) && fs.statSync(src).isDirectory()) cp(src, path.join(APP, 'node_modules', dep));
 }
 
-// 4) 字库不随包分发（由使用者自备，避免分发受限字体）
+// 4) CH340/CH341 USB 串口驱动（放在 resources/drivers，与安装器 extraResources 路径一致）
+const driverSrc = path.join(ROOT, 'resources', 'drivers', 'CH340-driver.exe');
+if (fs.existsSync(driverSrc)) {
+  fs.mkdirSync(path.join(DIST, 'resources', 'drivers'), { recursive: true });
+  fs.copyFileSync(driverSrc, path.join(DIST, 'resources', 'drivers', 'CH340-driver.exe'));
+}
 
-// 5) potrace 不随包分发（GPL v2，可选：使用者自行放置 potrace.exe 后启用矢量化去噪）
+// 5) 字库不随包分发（由使用者自备，避免分发受限字体）
 
-// 6) package.json
-const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+// 6) potrace 不随包分发（GPL v2，可选：使用者自行放置 potrace.exe 后启用矢量化去噪）
+
+// 7) 便携版 package.json
 pkg.name = 'opensong-portable';
 delete pkg.devDependencies;
 delete pkg.scripts;
+delete pkg.build;
 fs.writeFileSync(path.join(APP, 'package.json'), JSON.stringify(pkg, null, 2));
 
-// 7) 说明
+// 8) 说明
 fs.writeFileSync(path.join(DIST, 'README.txt'),
-  'OpenSong 便携版\n\n双击 OpenSong.exe 启动。\n字库请自备：首次启动后用「字库目录」选择你的字库文件夹。\n顶栏可切换暗色 / 浅色模式，并选择 5 套皮肤。\n串口被占用时请先关闭占用程序。\n', 'utf8');
+  'OpenSong 便携版\n\n双击 OpenSong.exe 启动。\n字库请自备：首次启动后用「字库目录」选择你的字库文件夹。\n机器连接面板提供「安装 USB 串口驱动（CH340 / CH341）」按钮，驱动位于 resources/drivers/CH340-driver.exe。\n顶栏可切换暗色 / 浅色模式，并选择 5 套皮肤。\n串口被占用时请先关闭占用程序。\n', 'utf8');
 
 // 8) zip
 const zip = new AdmZip();

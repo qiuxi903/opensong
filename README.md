@@ -5,6 +5,18 @@
 
 ![界面](docs/ui-m1.png)
 
+## 发行版
+
+在 [Releases](https://github.com/qiuxi903/opensong/releases) 下载：
+
+- `OpenSong-0.1.1-中文安装器.exe`：中文图形安装器，可自定义安装目录，附带 CH340 / CH341 USB 串口驱动
+- `OpenSong-0.1.1-exe构建包.zip`：完整 exe 构建压缩包，解压后运行 `OpenSong.exe`
+- `OpenSong-portable-v0.1.1.zip`：便携版 zip，解压即用
+
+驱动也可在软件「机器连接 → 安装 USB 串口驱动（CH340 / CH341）」中一键启动，或手动运行安装目录 `resources/drivers/CH340-driver.exe`。字体不随包分发，首次启动后用「字库目录」选择你的 `.gfont` 字库。
+
+本地构建：`npm run dist`（便携包）、`npm run dist:installer`（中文安装器 + exe 构建包）。
+
 ## 运行
 
 ```bash
@@ -12,8 +24,6 @@ npm install
 npm start
 npm test
 ```
-
-便携版：`node tools/package-portable.mjs` 生成 `dist/OpenSong/OpenSong.exe` 与 `dist/OpenSong-portable.zip`。
 
 ## 功能
 

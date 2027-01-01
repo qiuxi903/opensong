@@ -1,17 +1,66 @@
 {
   "name": "opensong",
   "productName": "OpenSong 书写机",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "写字机 / 雕刻机上位机：排版、单线笔画、G-code、串口控制",
   "type": "module",
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
     "test": "node --test tests/core.test.mjs tests/vector.test.mjs tests/serial.test.mjs tests/potrace.test.mjs tests/xlsx.test.mjs tests/settingszip.test.mjs",
-    "export:cli": "node tools/export-nc.mjs"
+    "export:cli": "node tools/export-nc.mjs",
+    "dist": "node tools/package-portable.mjs",
+    "dist:installer": "electron-builder --win nsis zip --x64"
   },
+  "build": {
+    "appId": "com.opensong.writer",
+    "productName": "OpenSong 书写机",
+    "directories": {
+      "output": "dist-release",
+      "buildResources": "build"
+    },
+    "asar": true,
+    "files": [
+      "electron/**",
+      "src/**",
+      "docs/**",
+      "package.json",
+      "!**/*.gfont",
+      "!reference/**",
+      "!tests/**",
+      "!tools/**"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/drivers",
+        "to": "drivers",
+        "filter": ["**/*"]
+      }
+    ],
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "zip", "arch": ["x64"] }
+      ],
+      "artifactName": "OpenSong-${version}-exe构建包.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "OpenSong 书写机",
+      "installerLanguages": ["zh_CN"],
+      "language": "2052",
+      "artifactName": "OpenSong-${version}-中文安装器.${ext}"
+    }
+  },
+  "author": "OpenSong contributors",
+  "license": "MIT",
   "devDependencies": {
-    "electron": "^38.0.0"
+    "electron": "^38.0.0",
+    "electron-builder": "^26.18.0"
   },
   "dependencies": {
     "adm-zip": "^0.7.2",
