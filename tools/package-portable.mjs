@@ -35,14 +35,7 @@ for (const dep of fs.readdirSync(path.join(ROOT, 'node_modules'))) {
   cp(src, path.join(APP, 'node_modules', dep));
 }
 
-// 4) 字库（挑几个常用的带上，其余用户自选目录）
-const fontsOut = path.join(APP, 'fonts');
-fs.mkdirSync(fontsOut, { recursive: true });
-const refFonts = path.join(ROOT, 'reference', 'pack', 'app', 'gcodeFonts');
-if (fs.existsSync(refFonts)) {
-  const fonts = fs.readdirSync(refFonts).filter((f) => f.toLowerCase().endsWith('.gfont')).slice(0, 4);
-  for (const f of fonts) fs.copyFileSync(path.join(refFonts, f), path.join(fontsOut, f));
-}
+// 4) 字库不随包分发（由使用者自备，避免分发受限字体）
 
 // 5) potrace
 const potraceSrc = path.join(ROOT, 'reference', 'pack', 'app', 'potrace-1.15.win64', 'potrace.exe');
@@ -57,7 +50,7 @@ fs.writeFileSync(path.join(APP, 'package.json'), JSON.stringify(pkg, null, 2));
 
 // 7) 说明
 fs.writeFileSync(path.join(DIST, 'README.txt'),
-  'OpenSong 便携版\n\n双击 OpenSong.exe 启动。\n字库默认使用 resources/app/fonts，可在界面「字库目录」切换。\n串口被占用时请先关闭占用程序。\n', 'utf8');
+  'OpenSong 便携版\n\n双击 OpenSong.exe 启动。\n字库请自备：首次启动后用「字库目录」选择你的字库文件夹。\n串口被占用时请先关闭占用程序。\n', 'utf8');
 
 // 8) zip
 const zip = new AdmZip();
