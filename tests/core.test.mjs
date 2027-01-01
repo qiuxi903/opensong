@@ -1,4 +1,5 @@
 import test from 'node:test';
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { GFont, readFontHeader } from '../src/main/gfont.js';
@@ -11,8 +12,15 @@ import { applyAxes, applyAxesPoint, AXES_DEFAULT } from '../src/core/axes.js';
 const root = path.resolve(import.meta.dirname, '..');
 const fontDir = path.join(root, 'tests/fixtures');
 const fontPath = path.join(fontDir, 'sample.gfont');
+const hasFont = fs.existsSync(fontPath);
+function fontTest(name, fn) {
+  test(name, (t) => {
+    if (!hasFont) { t.skip('缺少测试字库 tests/fixtures/sample.gfont'); return; }
+    fn(t);
+  });
+}
 
-test('gfont 头部元数据可读', () => {
+fontTest('gfont 头部元数据可读', () => {
   const h = readFontHeader(fontPath);
   assert.equal(h.version, 5);
   assert.ok(h.em > 0);
@@ -20,7 +28,7 @@ test('gfont 头部元数据可读', () => {
   assert.ok(h.name.length > 0);
 });
 
-test('字形笔画解析与包围盒', () => {
+fontTest('字形笔画解析与包围盒', () => {
   const font = new GFont(fontPath);
   const g = font.glyph('春'.codePointAt(0));
   assert.ok(g && g.strokes.length > 0);
@@ -28,7 +36,7 @@ test('字形笔画解析与包围盒', () => {
   assert.ok(g.pointCount > 10);
 });
 
-test('排版：行高与分页', () => {
+fontTest('排版：行高与分页', () => {
   const font = new GFont(fontPath);
   const glyphs = new Map();
   for (const ch of Array.from('春江潮水连海平')) {
@@ -49,7 +57,7 @@ test('排版：行高与分页', () => {
   assert.ok(lastItem.ox > DEFAULT_PAGE.margin.left);
 });
 
-test('格子：一字一格 + 分页', () => {
+fontTest('格子：一字一格 + 分页', () => {
   const font = new GFont(fontPath);
   const glyphs = new Map();
   for (const ch of Array.from('春夏秋冬')) {
@@ -74,7 +82,7 @@ test('格子：一字一格 + 分页', () => {
   assert.equal(more.pages.length, 2);
 });
 
-test('表格：TSV 解析与单元格排版', () => {
+fontTest('表格：TSV 解析与单元格排版', () => {
   const table = parseTable('姓名\t班级\n张三\t一班\n李四\t二班');
   assert.equal(table.length, 3);
   assert.equal(table[0][0], '姓名');
@@ -96,7 +104,7 @@ test('表格：TSV 解析与单元格排版', () => {
   assert.ok(program.stats.lengthMm > 0);
 });
 
-test('G-code：抬落笔与 G1 坐标', () => {
+fontTest('G-code：抬落笔与 G1 坐标', () => {
   const font = new GFont(fontPath);
   const glyph = font.glyph('一'.codePointAt(0));
   const strokes = mapGlyph(glyph, 10, 20, 0.01);
@@ -264,7 +272,7 @@ test('路径排序：nearDst 合并 + 最近邻', () => {
 });
 
 
-test('排版：lineGap 被行数覆盖 / Tab / 标点加宽', () => {
+fontTest('排版：lineGap 被行数覆盖 / Tab / 标点加宽', () => {
   const font = new GFont(fontPath);
   const glyphs = new Map();
   for (const ch of Array.from('春，\t江')) {
