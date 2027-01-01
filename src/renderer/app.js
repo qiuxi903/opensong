@@ -73,9 +73,18 @@ async function loadFonts(dir) {
     opt.textContent = `${f.name}${f.author ? ' · ' + f.author : ''} (${f.glyphCount} 字)`;
     select.appendChild(opt);
   }
-  const last = state.settings.lastFont;
-  const pick = state.fonts.find((f) => f.path === last) || state.fonts[0];
-  if (pick) { select.value = pick.path; state.font = pick; updateFontMeta(); }
+  const valid = new Set(state.fonts.map((f) => f.path));
+  if (state.settings.fontMulti) {
+    state.settings.fontMulti = state.settings.fontMulti.filter((p) => valid.has(p));
+  }
+  const last = valid.has(state.settings.lastFont) ? state.settings.lastFont : null;
+  const pick = (last && state.fonts.find((f) => f.path === last)) || state.fonts[0];
+  if (pick) {
+    select.value = pick.path;
+    state.font = pick;
+    state.settings.lastFont = pick.path;
+    updateFontMeta();
+  }
 }
 
 function updateFontMeta() {

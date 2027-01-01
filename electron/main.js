@@ -53,6 +53,9 @@ function loadSettings() {
   try {
     const raw = fs.readFileSync(SETTINGS_FILE(), 'utf8');
     const saved = JSON.parse(raw);
+    if (!saved.fontsDir || !fs.existsSync(saved.fontsDir)) {
+      saved.fontsDir = DEFAULT_SETTINGS.fontsDir;
+    }
     return {
       ...DEFAULT_SETTINGS,
       ...saved,
