@@ -30,6 +30,17 @@
         <button class="chip" id="btn-project-save">保存工程</button>
         <button class="chip" id="btn-fonts-dir" title="切换字库目录">字库目录</button>
       </div>
+      <div class="skin-controls">
+        <button class="chip icon-chip" id="btn-mode-toggle" aria-label="切换暗色模式" title="切换暗色 / 浅色">
+          <svg class="glyph" id="mode-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" /></svg>
+          <span id="mode-label">暗色</span>
+        </button>
+        <button class="chip icon-chip" id="btn-skin-menu" aria-label="选择皮肤" aria-haspopup="listbox" aria-expanded="false" title="选择皮肤">
+          <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 10h16M10 10v9" /></svg>
+          <span id="skin-label">曜石</span>
+        </button>
+        <div class="skin-menu" id="skin-menu" role="listbox" aria-label="皮肤" hidden></div>
+      </div>
       <div class="chip status" id="conn-chip"><span class="dot"></span><span id="conn-text">未连接</span></div>
     </div>
   </header>

@@ -7,6 +7,7 @@ import { parseDxf, normalizeDxf } from '../core/dxf.js';
 import { mapGlyph, pageTransform, strokeLength } from '../core/geometry.js';
 import { buildGcode, DEFAULT_MACHINE, penCommands } from '../core/gcode.js';
 import { GrblLink } from './serial.js';
+import { applySkin, SKIN_LIST, THEMES } from './themes.js';
 
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -30,6 +31,78 @@ let refreshTimer = null;
 const canvas = $('stage');
 const ctx = canvas.getContext('2d');
 
+/* ---------------- 皮肤与暗色模式 ---------------- */
+function closeSkinMenu() {
+  const menu = $('skin-menu');
+  if (!menu) return;
+  menu.hidden = true;
+  $('btn-skin-menu').setAttribute('aria-expanded', 'false');
+}
+
+function applyTheme(id, persist = true) {
+  const key = THEMES[id] ? id : 'obsidian';
+  const theme = applySkin(key);
+  state.settings.skin = key;
+  if (theme.mode === 'dark') state.settings.darkSkin = key;
+  else state.settings.lightSkin = key;
+
+  $('skin-label').textContent = theme.name;
+  $('mode-label').textContent = theme.mode === 'dark' ? '暗色' : '浅色';
+  $('btn-mode-toggle').setAttribute('aria-label', theme.mode === 'dark' ? '切换浅色模式' : '切换暗色模式');
+  $('mode-icon').innerHTML = theme.mode === 'dark'
+    ? '<path d="M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" />'
+    : '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />';
+
+  document.querySelectorAll('.skin-option').forEach((btn) => {
+    btn.setAttribute('aria-selected', String(btn.dataset.skin === key));
+  });
+  if (persist) {
+    window.api.settings.save({ skin: key, darkSkin: state.settings.darkSkin, lightSkin: state.settings.lightSkin }).catch(() => {});
+  }
+}
+
+function initTheme() {
+  const valid = (id) => (id && THEMES[id] ? id : null);
+  state.settings.skin = valid(state.settings.skin) || 'obsidian';
+  state.settings.darkSkin = valid(state.settings.darkSkin) || 'obsidian';
+  state.settings.lightSkin = valid(state.settings.lightSkin) || 'paper';
+  if (THEMES[state.settings.skin].mode === 'dark') state.settings.darkSkin = state.settings.skin;
+  else state.settings.lightSkin = state.settings.skin;
+
+  const menu = $('skin-menu');
+  menu.innerHTML = SKIN_LIST.map((s) => {
+    const t = THEMES[s.id];
+    return `<button class="skin-option" data-skin="${s.id}" role="option" aria-selected="false"
+      style="--swatch-accent:${t.vars['--accent']}">
+      <span class="skin-swatch" aria-hidden="true"></span><span>${t.name}</span>
+      <span class="skin-kind">${t.mode === 'dark' ? '暗色' : '浅色'}</span></button>`;
+  }).join('');
+
+  menu.querySelectorAll('.skin-option').forEach((btn) => {
+    btn.addEventListener('click', () => { applyTheme(btn.dataset.skin); closeSkinMenu(); });
+  });
+
+  $('btn-mode-toggle').addEventListener('click', () => {
+    const mode = THEMES[state.settings.skin].mode;
+    applyTheme(mode === 'dark' ? state.settings.lightSkin : state.settings.darkSkin);
+  });
+  $('btn-skin-menu').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = menu.hidden;
+    if (open) {
+      const b = $('btn-skin-menu').getBoundingClientRect();
+      menu.style.top = `${Math.round(b.bottom + 4)}px`;
+      menu.style.right = `${Math.round(Math.max(8, window.innerWidth - b.right))}px`;
+    }
+    menu.hidden = !open;
+    $('btn-skin-menu').setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) closeSkinMenu(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSkinMenu(); });
+
+  applyTheme(state.settings.skin, false);
+}
+
 /* ---------------- 初始化 ---------------- */
 function startClock() {
   const el = $('clock');
@@ -45,6 +118,7 @@ function startClock() {
 async function init() {
   startClock();
   state.settings = await window.api.settings.load();
+  initTheme();
   if (window.api.fwLabels) {
     const labels = await window.api.fwLabels().catch(() => ({}) || {});
     Object.assign(FW_LABELS, labels);

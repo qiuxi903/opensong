@@ -47,6 +47,14 @@ const DEFAULT_SETTINGS = {
   tableData: '',
   tableRows: 20,
   tableScale: 60,
+  skin: 'obsidian',
+  darkSkin: 'obsidian',
+  lightSkin: 'paper',
+};
+
+const SKIN_PAPER = {
+  obsidian: '#0d0e10', slate: '#0d1117', pine: '#0d1210',
+  paper: '#ebe7de', porcelain: '#e9edf2',
 };
 
 function loadSettings() {
@@ -98,7 +106,7 @@ function createWindow() {
     height: Number(process.env.SHOT_HEIGHT || 940),
     minWidth: 880,
     minHeight: 640,
-    backgroundColor: '#0d0e10',
+    backgroundColor: SKIN_PAPER[loadSettings().skin] || '#0d0e10',
     title: 'OpenSong 书写机',
     autoHideMenuBar: true,
     show: !shotMode,

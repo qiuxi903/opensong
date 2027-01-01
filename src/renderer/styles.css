@@ -137,6 +137,27 @@ button:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
 .chip.status.online { color: var(--ok); border-color: var(--ok); }
 .chip.status.online .dot { background: var(--ok); }
 
+.skin-controls { position: relative; display: flex; align-items: center; gap: var(--sp-1); }
+.icon-chip { display: flex; align-items: center; gap: var(--sp-2); color: var(--ink); }
+.icon-chip .glyph { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.skin-menu {
+  position: fixed; top: calc(var(--bar-h) - var(--sp-2)); right: var(--sp-5); z-index: 30;
+  width: 196px; padding: var(--sp-2);
+  background: var(--surface); border: 1px solid var(--line-strong);
+  border-radius: var(--radius); box-shadow: var(--shadow-float);
+}
+.skin-option {
+  width: 100%; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center;
+  gap: var(--sp-2); padding: 8px var(--sp-2);
+  border: 1px solid transparent; border-radius: var(--radius-sm);
+  background: transparent; color: var(--muted); cursor: pointer; text-align: left;
+  font-size: var(--fs-meta);
+}
+.skin-option:hover { background: var(--surface-2); color: var(--ink); }
+.skin-option[aria-selected="true"] { color: var(--ink); background: var(--surface-2); border-color: var(--accent-line); }
+.skin-swatch { width: 16px; height: 16px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--swatch-accent); }
+.skin-kind { font-size: var(--fs-micro); color: var(--muted-2); letter-spacing: 0.06em; }
+
 /* ---------- 主结构：76 / 主区 / 352 非对称 ---------- */
 .shell {
   display: grid;
