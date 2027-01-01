@@ -9,9 +9,9 @@
 
 在 [Releases](https://github.com/qiuxi903/opensong/releases) 下载：
 
-- `OpenSong-0.1.1-Setup-Chinese.exe`：简体中文图形安装器，可自定义安装目录，附带 CH340 / CH341 USB 串口驱动
-- `OpenSong-0.1.1-win-x64-exe-build.zip`：完整 exe 构建压缩包，解压后运行 `OpenSong 书写机.exe`，附带 CH340 / CH341 驱动
-- `OpenSong-portable-v0.1.1.zip`：便携版 zip，解压即用，附带 CH340 / CH341 驱动
+- `OpenSong-0.1.2-Setup-Chinese.exe`：简体中文图形安装器，可自定义安装目录，附带 CH340 / CH341 USB 串口驱动
+- `OpenSong-0.1.2-win-x64-exe-build.zip`：完整 exe 构建压缩包，解压后运行 `OpenSong 书写机.exe`，附带 CH340 / CH341 驱动
+- `OpenSong-portable-v0.1.2.zip`：便携版 zip，解压即用，附带 CH340 / CH341 驱动
 
 驱动也可在软件「机器连接 → 安装 USB 串口驱动（CH340 / CH341）」中一键启动，或手动运行安装目录 `resources/drivers/CH340-driver.exe`。字体不随包分发，首次启动后用「字库目录」选择你的 `.gfont` 字库。
 
