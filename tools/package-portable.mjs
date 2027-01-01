@@ -37,9 +37,7 @@ for (const dep of fs.readdirSync(path.join(ROOT, 'node_modules'))) {
 
 // 4) 字库不随包分发（由使用者自备，避免分发受限字体）
 
-// 5) potrace
-const potraceSrc = path.join(ROOT, 'reference', 'pack', 'app', 'potrace-1.15.win64', 'potrace.exe');
-if (fs.existsSync(potraceSrc)) fs.copyFileSync(potraceSrc, path.join(APP, 'potrace.exe'));
+// 5) potrace 不随包分发（GPL v2，可选：使用者自行放置 potrace.exe 后启用矢量化去噪）
 
 // 6) package.json
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
@@ -50,7 +48,7 @@ fs.writeFileSync(path.join(APP, 'package.json'), JSON.stringify(pkg, null, 2));
 
 // 7) 说明
 fs.writeFileSync(path.join(DIST, 'README.txt'),
-  'OpenSong 便携版\n\n双击 OpenSong.exe 启动。\n字库请自备：首次启动后用「字库目录」选择你的字库文件夹。\n串口被占用时请先关闭占用程序。\n', 'utf8');
+  'OpenSong 便携版\n\n双击 OpenSong.exe 启动。\n字库请自备：首次启动后用「字库目录」选择你的字库文件夹。\n顶栏可切换暗色 / 浅色模式，并选择 5 套皮肤。\n串口被占用时请先关闭占用程序。\n', 'utf8');
 
 // 8) zip
 const zip = new AdmZip();
