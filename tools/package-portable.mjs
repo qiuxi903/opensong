@@ -62,7 +62,7 @@ fs.writeFileSync(path.join(APP, 'package.json'), JSON.stringify(pkg, null, 2));
 
 // 8) 说明
 fs.writeFileSync(path.join(DIST, 'README.txt'),
-  'OpenSong 便携版\n\n双击 OpenSong.exe 启动。\n字库请自备：首次启动后用「字库目录」选择你的字库文件夹。\n机器连接面板提供「安装 USB 串口驱动（CH340 / CH341）」按钮，驱动位于 resources/drivers/CH340-driver.exe。\n顶栏可切换暗色 / 浅色模式，并选择 5 套皮肤。\n串口被占用时请先关闭占用程序。\n', 'utf8');
+  'OpenSong 便携版\n\n双击 OpenSong.exe 启动。\n字库请自备：首次启动后用「字库目录」选择你的字库文件夹。\n机器连接面板提供「安装 USB 串口驱动（CH340 / CH341）」按钮，驱动位于 resources/drivers/CH340-driver.exe。\n顶栏可切换暗色 / 浅色模式，并选择 6 套皮肤（默认极简亮色）。\n串口被占用时请先关闭占用程序。\n', 'utf8');
 
 // 8) zip
 const zip = new AdmZip();

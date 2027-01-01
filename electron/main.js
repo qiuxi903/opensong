@@ -47,13 +47,14 @@ const DEFAULT_SETTINGS = {
   tableData: '',
   tableRows: 20,
   tableScale: 60,
-  skin: 'obsidian',
+  skin: 'clean',
   darkSkin: 'obsidian',
-  lightSkin: 'paper',
+  lightSkin: 'clean',
+  uiDefaultLight: true,
 };
 
 const SKIN_PAPER = {
-  obsidian: '#0d0e10', slate: '#0d1117', pine: '#0d1210',
+  clean: '#f6f7f9', obsidian: '#0d0e10', slate: '#0d1117', pine: '#0d1210',
   paper: '#ebe7de', porcelain: '#e9edf2',
 };
 
@@ -73,7 +74,7 @@ function loadSettings() {
     if (!saved.fontsDir || !fs.existsSync(saved.fontsDir)) {
       saved.fontsDir = DEFAULT_SETTINGS.fontsDir;
     }
-    return {
+    const merged = {
       ...DEFAULT_SETTINGS,
       ...saved,
       page: { ...DEFAULT_SETTINGS.page, ...(saved.page || {}) },
@@ -84,6 +85,13 @@ function loadSettings() {
       svg: { ...DEFAULT_SETTINGS.svg, ...(saved.svg || {}) },
       dxf: { ...DEFAULT_SETTINGS.dxf, ...(saved.dxf || {}) },
     };
+    // 旧版默认是深色主题；升级到极简亮色默认时迁移一次，之后仍尊重用户手动选择
+    if (!saved.uiDefaultLight) {
+      merged.skin = 'clean';
+      merged.lightSkin = 'clean';
+      merged.uiDefaultLight = true;
+    }
+    return merged;
   } catch {
     return DEFAULT_SETTINGS;
   }
@@ -115,7 +123,7 @@ function createWindow() {
     height: Number(process.env.SHOT_HEIGHT || 940),
     minWidth: 880,
     minHeight: 640,
-    backgroundColor: SKIN_PAPER[loadSettings().skin] || '#0d0e10',
+    backgroundColor: SKIN_PAPER[loadSettings().skin] || '#f6f7f9',
     title: 'OpenSong 书写机',
     autoHideMenuBar: true,
     show: !shotMode,

@@ -7,7 +7,7 @@ import { parseDxf, normalizeDxf } from '../core/dxf.js';
 import { mapGlyph, pageTransform, strokeLength } from '../core/geometry.js';
 import { buildGcode, DEFAULT_MACHINE, penCommands } from '../core/gcode.js';
 import { GrblLink } from './serial.js';
-import { applySkin, SKIN_LIST, THEMES } from './themes.js';
+import { applySkin, DEFAULT_SKIN, SKIN_LIST, THEMES } from './themes.js';
 
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -40,7 +40,7 @@ function closeSkinMenu() {
 }
 
 function applyTheme(id, persist = true) {
-  const key = THEMES[id] ? id : 'obsidian';
+  const key = THEMES[id] ? id : DEFAULT_SKIN;
   const theme = applySkin(key);
   state.settings.skin = key;
   if (theme.mode === 'dark') state.settings.darkSkin = key;
@@ -63,9 +63,9 @@ function applyTheme(id, persist = true) {
 
 function initTheme() {
   const valid = (id) => (id && THEMES[id] ? id : null);
-  state.settings.skin = valid(state.settings.skin) || 'obsidian';
+  state.settings.skin = valid(state.settings.skin) || DEFAULT_SKIN;
   state.settings.darkSkin = valid(state.settings.darkSkin) || 'obsidian';
-  state.settings.lightSkin = valid(state.settings.lightSkin) || 'paper';
+  state.settings.lightSkin = valid(state.settings.lightSkin) || DEFAULT_SKIN;
   if (THEMES[state.settings.skin].mode === 'dark') state.settings.darkSkin = state.settings.skin;
   else state.settings.lightSkin = state.settings.skin;
 
@@ -1281,15 +1281,17 @@ function render() {
   const pw = page.width * v.scale;
   const ph = page.height * v.scale;
 
-  // 纸张
+  // 纸张：浅色界面用更轻的投影与边框，纸面颜色可由皮肤 --sheet 指定
+  const theme = THEMES[state.settings.skin] || THEMES[DEFAULT_SKIN];
+  const lightUi = theme.mode === 'light';
   ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.45)';
-  ctx.shadowBlur = 28;
-  ctx.shadowOffsetY = 10;
-  ctx.fillStyle = '#f6f2e8';
+  ctx.shadowColor = lightUi ? 'rgba(15, 23, 42, 0.14)' : 'rgba(0,0,0,0.45)';
+  ctx.shadowBlur = lightUi ? 22 : 28;
+  ctx.shadowOffsetY = lightUi ? 6 : 10;
+  ctx.fillStyle = theme.vars['--sheet'] || '#f6f2e8';
   ctx.fillRect(v.ox, v.oy, pw, ph);
   ctx.restore();
-  ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+  ctx.strokeStyle = lightUi ? 'rgba(15, 23, 42, 0.12)' : 'rgba(0,0,0,0.35)';
   ctx.lineWidth = 1;
   ctx.strokeRect(v.ox + 0.5, v.oy + 0.5, pw - 1, ph - 1);
 

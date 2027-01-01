@@ -1,25 +1,25 @@
-/* OpenSong — 编辑型深色工作台
+/* OpenSong — 编辑型工作台（默认极简亮色，可切换 6 套皮肤）
  * 设计纪律：7 阶中性 / 1 强调 + 3 语义 / 3 档圆角 / 1 档浮层阴影 / 7 级字阶
  */
 :root {
-  /* 中性 7 阶 */
-  --paper: #0d0e10;
-  --surface: #141517;
-  --surface-2: #1b1d20;
-  --line: #292b2f;
-  --ink: #eeeae3;
-  --muted: #a09e98;
-  --muted-2: #85837d;
+  /* 中性 7 阶（默认极简亮色） */
+  --paper: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f1f3f5;
+  --line: #e4e7eb;
+  --ink: #111418;
+  --muted: #5c6470;
+  --muted-2: #646c78;
   --inverse: #ffffff;
-  --deep: #0a0b0d;
+  --deep: #ffffff;
 
   /* 1 强调 + 3 语义 */
-  --accent: #e9a13f;
-  --accent-soft: rgba(233, 161, 63, 0.10);
-  --accent-line: rgba(233, 161, 63, 0.36);
-  --ok: #57c08a;
-  --warn: #dca034;
-  --bad: #e0766b;
+  --accent: #2563eb;
+  --accent-soft: rgba(37, 99, 235, 0.08);
+  --accent-line: rgba(37, 99, 235, 0.30);
+  --ok: #15803d;
+  --warn: #1d4ed8;
+  --bad: #dc2626;
 
   /* 字阶 7 级 */
   --fs-micro: 11px;
