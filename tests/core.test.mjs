@@ -218,7 +218,7 @@ test("扫描线填充：实心区域变蛇形长笔画", () => {
   assert.ok(res.paths.reduce((n, p) => n + p.length, 0) >= 20);
 });
 
-test("字迹随机：同种子可复现、不同种子有差异", () => {
+fontTest("字迹随机：同种子可复现、不同种子有差异", () => {
   const font = new GFont(fontPath);
   const glyphs = new Map();
   for (const ch of Array.from("春江潮水")) {
