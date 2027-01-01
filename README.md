@@ -1,0 +1,50 @@
+# OpenSong · 书写机 / 雕刻机上位机
+
+桌面端书写与雕刻控制软件：排版 → 单线笔画 → G-code → 串口下发。
+支持文字/笔记/格子/表格排版、图片描线、SVG/DXF 导入、手绘、字迹随机、机器控制与参数设置。
+
+![界面](docs/ui-m1.png)
+
+## 运行
+
+```bash
+npm install
+npm start
+npm test
+```
+
+便携版：`node tools/package-portable.mjs` 生成 `dist/OpenSong/OpenSong.exe` 与 `dist/OpenSong-portable.zip`。
+
+## 功能
+
+| 模块 | 说明 |
+|---|---|
+| 文字 | 段落/换行/自动分页，行高、字号%、基线、字距、对齐、旋转、偏移 |
+| 笔记 / 格子 | 横线本、作文本/教案本：行列、格距、字号占格，自动分页 |
+| 表格 | 单元格套打；支持从 Excel/WPS 粘贴，或直接导入 .xlsx/.xls/.csv（多工作表切换） |
+| 图片 | 实心图（扫描线填充，可调每毫米行数、横向/竖向）、轮廓、照片边缘；potrace 矢量化 |
+| SVG | path/rect/circle/ellipse/line/polyline/polygon，支持 transform 继承与 `<text>` 文字转矢量 |
+| DXF | LINE / LWPOLYLINE / POLYLINE / CIRCLE / ARC / ELLIPSE |
+| 手绘 | 画布直接书写，撤销/清空 |
+| 字库 | `.gfont` 单线笔画字库；字体信息、随机字库（同字异形）、字迹随机（字号/字距/旋转/缩放/抖动） |
+| 机器 | 串口连接、状态与位置、点动、设零、回零、抬落笔、开始/暂停/停止、断点续写 |
+| 固件 | Grbl / Marlin / KAT / EBB；笔控：舵机、舵机2、步进、挤出机、激光 |
+| 设置 | 坐标系（四角、XY 互换、轴反向）、固件参数读写、纸张预设（A4/16K）、设置导入/导出 |
+
+## 目录
+
+```
+electron/           主进程（窗口、IPC、文件对话框、串口授权）
+src/main/           字库解析、potrace 管线、Excel 解析、设置包、串口枚举
+src/core/           纯函数内核：排版、几何、G-code、图像描线、SVG/DXF
+src/renderer/       界面（HTML/CSS/Canvas）与 GRBL Web Serial 链路
+tools/              打包与命令行工具
+tests/              单元测试（内核、矢量、串口、xlsx、设置包）
+docs/               功能说明与界面截图
+```
+
+## 串口
+
+- 默认 115200 8N1；连接后先发软复位，再轮询状态。
+- 同一串口不能被两个程序同时占用。
+- 机器报警（Alarm）时可用面板「解除 Alarm 锁定（$X）」恢复。

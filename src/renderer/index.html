@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;" />
+  <title>OpenSong 书写机</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><path d="M6 26c6-14 14-20 20-20M6 26c2-8 8-12 12-12M20 6c1 6-4 12-9 14" /></svg>
+      </div>
+      <div>
+        <h1>OpenSong</h1>
+        <p>书写机 · 雕刻机上位机</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <button class="chip" id="btn-settings-import">导入设置包</button>
+      <button class="chip" id="btn-settings-export">导出设置包</button>
+      <button class="chip" id="btn-project-open">打开工程</button>
+      <button class="chip" id="btn-project-save">保存工程</button>
+      <button class="chip" id="btn-fonts-dir" title="切换字库目录">字库目录</button>
+      <div class="chip status" id="conn-chip"><span class="dot"></span><span id="conn-text">未连接</span></div>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav class="rail" id="rail">
+      <button class="rail-item active" data-mode="text">
+        <span class="ico">文</span><span>文字</span>
+      </button>
+      <button class="rail-item" data-mode="note">
+        <span class="ico">记</span><span>笔记</span>
+      </button>
+      <button class="rail-item" data-mode="grid">
+        <span class="ico">格</span><span>格子</span>
+      </button>
+      <button class="rail-item" data-mode="table">
+        <span class="ico">表</span><span>表格</span>
+      </button>
+      <button class="rail-item" data-mode="image">
+        <span class="ico">图</span><span>图片</span>
+      </button>
+      <button class="rail-item" data-mode="hand">
+        <span class="ico">绘</span><span>手绘</span>
+      </button>
+      <button class="rail-item" data-mode="svg">
+        <span class="ico">矢</span><span>SVG</span>
+      </button>
+      <button class="rail-item" data-mode="dxf">
+        <span class="ico">DX</span><span>DXF</span>
+      </button>
+      <div class="rail-spacer"></div>
+      <button class="rail-item" data-panel="machine">
+        <span class="ico">机</span><span>机器</span>
+      </button>
+    </nav>
+
+    <main class="workspace">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <button class="tool" id="btn-fit" title="适应窗口">适应</button>
+          <button class="tool" id="btn-zoom-out">−</button>
+          <span class="zoom-label" id="zoom-label">100%</span>
+          <button class="tool" id="btn-zoom-in">+</button>
+        </div>
+        <div class="toolbar-group page-nav">
+          <button class="tool" id="btn-prev-page">上一页</button>
+          <span class="page-label" id="page-label">1 / 1</span>
+          <button class="tool" id="btn-next-page">下一页</button>
+        </div>
+        <div class="toolbar-group">
+          <button class="tool" id="btn-refresh">重新排版</button>
+        </div>
+      </div>
+      <div class="stage-wrap">
+        <canvas id="stage"></canvas>
+        <div class="busy" id="busy" hidden>描线中…</div>
+        <div class="stage-hint" id="stage-hint">在右侧输入内容，预览会自动更新</div>
+      </div>
+      <div class="statbar">
+        <span><b id="st-pages">1</b> 页</span>
+        <span><b id="st-lines">0</b> 行</span>
+        <span><b id="st-chars">0</b> 字</span>
+        <span><b id="st-strokes">0</b> 笔画</span>
+        <span><b id="st-length">0</b> m</span>
+        <span><b id="st-time">0</b> 分钟</span>
+        <span class="missing" id="st-missing"></span>
+      </div>
+    </main>
+
+    <aside class="inspector">
+      <section class="panel">
+        <h2>字迹随机（仿手写）</h2>
+        <div class="checks">
+          <label><input id="fr-on" type="checkbox" /> 启用随机</label>
+        </div>
+        <div class="grid2">
+          <label class="field"><span>字号 下限</span><input id="fr-fs-min" type="number" step="0.01" value="1.0" /></label>
+          <label class="field"><span>字号 上限</span><input id="fr-fs-max" type="number" step="0.01" value="1.0" /></label>
+          <label class="field"><span>字距 下限</span><input id="fr-sp-min" type="number" step="0.01" value="1.0" /></label>
+          <label class="field"><span>字距 上限</span><input id="fr-sp-max" type="number" step="0.01" value="1.0" /></label>
+          <label class="field"><span>旋转 ±°</span><input id="fr-rot" type="number" step="0.1" value="0" /></label>
+          <label class="field"><span>Y 抖动 mm</span><input id="fr-y" type="number" step="0.05" value="0" /></label>
+          <label class="field"><span>X 缩放 下限</span><input id="fr-xs-min" type="number" step="0.01" value="1.0" /></label>
+          <label class="field"><span>X 缩放 上限</span><input id="fr-xs-max" type="number" step="0.01" value="1.0" /></label>
+          <label class="field"><span>Y 缩放 下限</span><input id="fr-ys-min" type="number" step="0.01" value="1.0" /></label>
+          <label class="field"><span>Y 缩放 上限</span><input id="fr-ys-max" type="number" step="0.01" value="1.0" /></label>
+          <label class="field"><span>首字偏移 mm</span><input id="fr-first" type="number" step="0.1" value="0" /></label>
+          <label class="field"><span>标点收窄字符</span><input id="p-chars" type="text" value=",，.;；:：!！?？、。" /></label>
+          <label class="field"><span>标点加宽 mm</span><input id="p-widthadd" type="number" step="0.1" value="0" /></label>
+          <label class="field"><span>&nbsp;</span><button class="tool" id="fr-reseed">换一批随机</button></label>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-grid" hidden>
+        <h2>格子</h2>
+        <div class="grid2">
+          <label class="field"><span>列数</span><input id="g-cols" type="number" step="1" value="20" /></label>
+          <label class="field"><span>行数</span><input id="g-rows" type="number" step="1" value="20" /></label>
+          <label class="field"><span>列间距 mm</span><input id="g-gapx" type="number" step="0.1" value="0" /></label>
+          <label class="field"><span>行间距 mm</span><input id="g-gapy" type="number" step="0.1" value="2.9" /></label>
+          <label class="field"><span>字号占格 %</span><input id="g-scale" type="number" step="1" value="80" /></label>
+        </div>
+        <div class="panel-note">作文本 / 教案本：一个字一格，超出自动分页。</div>
+      </section>
+
+      <section class="panel" id="panel-table" hidden>
+        <h2>表格</h2>
+        <div class="serial-row">
+          <button class="tool" id="btn-xlsx">导入 Excel…</button>
+          <select id="xlsx-sheet" hidden></select>
+        </div>
+        <div class="font-meta" id="xlsx-meta">支持 .xlsx / .xls / .csv，读取第一个工作表</div>
+        <label class="field">
+          <span>表格内容（从 Excel / WPS 直接粘贴，制表符分隔）</span>
+          <textarea id="t-data" rows="8" placeholder="姓名&#9;班级&#9;分数&#10;张三&#9;一班&#9;95"></textarea>
+        </label>
+        <div class="grid2">
+          <label class="field"><span>字号占行 %</span><input id="t-scale" type="number" step="1" value="60" /></label>
+          <label class="field"><span>行数/页</span><input id="t-rows" type="number" step="1" value="20" /></label>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-hand" hidden>
+        <h2>手绘</h2>
+        <div class="panel-note">在画布上按住鼠标/触控笔直接书写，坐标按纸张毫米记录。</div>
+        <div class="btn-row">
+          <button class="tool" id="hand-undo">撤销一笔</button>
+          <button class="tool" id="hand-clear">清空</button>
+        </div>
+        <div class="font-meta" id="hand-meta">尚未绘制</div>
+      </section>
+
+      <section class="panel" id="panel-image" hidden>
+        <h2>图片描线</h2>
+        <button class="tool wide" id="btn-image">选择图片…</button>
+        <div class="font-meta" id="image-meta">支持 JPG/PNG；照片建议用「边缘」，字稿/线稿用「线条」</div>
+        <label class="field">
+          <span>取线方式</span>
+          <select id="im-mode">
+            <option value="fill">实心图（扫描线填充）</option>
+            <option value="ink">轮廓（灰度阈值 + 骨架）</option>
+            <option value="edge">照片边缘（Sobel + 骨架）</option>
+          </select>
+        </label>
+        <div class="grid2">
+          <label class="field"><span>每毫米行数</span><input id="im-lpm" type="number" step="0.5" value="6" /></label>
+          <label class="field"><span>扫描方向</span>
+            <select id="im-dir"><option value="h">横向扫描</option><option value="v">竖向扫描</option></select>
+          </label>
+        </div>
+        <div class="grid2">
+          <label class="field"><span>阈值（0=自动）</span><input id="im-threshold" type="number" step="5" value="0" /></label>
+          <label class="field"><span>简化 ε (px)</span><input id="im-eps" type="number" step="0.2" value="1.2" /></label>
+          <label class="field"><span>最短线段 px</span><input id="im-minlen" type="number" step="0.5" value="4" /></label>
+          <label class="field"><span>平滑次数</span><input id="im-smooth" type="number" step="1" value="2" /></label>
+          <label class="field"><span>大小 %</span><input id="im-scale" type="number" step="5" value="100" /></label>
+        </div>
+        <div class="checks">
+          <label><input id="im-invert" type="checkbox" /> 反相（深底浅线）</label>
+          <label><input id="im-thin" type="checkbox" checked /> 骨架细化</label>
+          <label><input id="im-potrace" type="checkbox" checked /> potrace 矢量化（去噪平滑）</label>
+          <label><input id="im-spur" type="checkbox" checked /> 去毛刺</label>
+          <label><input id="im-join" type="checkbox" /> 连接扫描段（提速）</label>
+          <label><input id="im-order" type="checkbox" checked /> 笔画排序</label>
+        </div>
+        <div class="panel-note" id="im-note">选一张图后自动描线，参数改动会重新计算。</div>
+      </section>
+
+      <section class="panel" id="panel-svg" hidden>
+        <h2>SVG 导入</h2>
+        <button class="tool wide" id="btn-svg">选择 SVG 文件…</button>
+        <div class="font-meta" id="svg-meta">支持 path/rect/circle/ellipse/line/polyline/polygon</div>
+        <div class="grid2">
+          <label class="field"><span>大小 %</span><input id="svg-scale" type="number" step="5" value="100" /></label>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-dxf" hidden>
+        <h2>DXF 导入</h2>
+        <button class="tool wide" id="btn-dxf">选择 DXF 文件…</button>
+        <div class="font-meta" id="dxf-meta">支持 LINE/LWPOLYLINE/POLYLINE/CIRCLE/ARC/ELLIPSE</div>
+        <div class="grid2">
+          <label class="field"><span>大小 %</span><input id="dxf-scale" type="number" step="5" value="100" /></label>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-content">
+        <h2>内容</h2>
+        <label class="field">
+          <span>字体</span>
+          <select id="font-select"></select>
+        </label>
+        <label class="field">
+          <span>随机字库（Ctrl/Shift 多选，同字异形）</span>
+          <select id="font-multi" multiple size="4"></select>
+        </label>
+        <div class="font-meta" id="font-meta">选择字库后显示作者 / 字数 / em</div>
+        <label class="field">
+          <span>正文</span>
+          <textarea id="content" rows="7" placeholder="输入要书写的内容，支持换行分页"></textarea>
+        </label>
+      </section>
+
+      <section class="panel">
+        <h2>页面与版式</h2>
+        <div class="grid2">
+          <label class="field"><span>纸宽 mm</span><input id="p-width" type="number" step="0.5" /></label>
+          <label class="field"><span>纸高 mm</span><input id="p-height" type="number" step="0.5" /></label>
+          <label class="field"><span>上边距</span><input id="p-top" type="number" step="0.5" /></label>
+          <label class="field"><span>下边距</span><input id="p-bottom" type="number" step="0.5" /></label>
+          <label class="field"><span>左边距</span><input id="p-left" type="number" step="0.5" /></label>
+          <label class="field"><span>右边距</span><input id="p-right" type="number" step="0.5" /></label>
+          <label class="field"><span>行数</span><input id="p-lines" type="number" step="1" /></label>
+          <label class="field"><span>行距 mm</span><input id="p-linegap" type="number" step="0.1" /></label>
+          <label class="field"><span>字号 %</span><input id="p-fontsize" type="number" step="1" /></label>
+          <label class="field"><span>基线 %</span><input id="p-baseline" type="number" step="1" /></label>
+          <label class="field"><span>字间距 mm</span><input id="p-space" type="number" step="0.1" /></label>
+          <label class="field"><span>旋转 °</span><input id="p-rotate" type="number" step="1" /></label>
+          <label class="field"><span>偏移 X</span><input id="p-offx" type="number" step="0.5" /></label>
+          <label class="field"><span>偏移 Y</span><input id="p-offy" type="number" step="0.5" /></label>
+        </div>
+        <label class="field">
+          <span>对齐</span>
+          <select id="p-align">
+            <option value="left">左对齐</option>
+            <option value="center">居中</option>
+            <option value="right">右对齐</option>
+          </select>
+        </label>
+        <div class="btn-row">
+          <button class="tool" data-page="a4">A4 (210×297)</button>
+          <button class="tool" data-page="16k">16K (190×266)</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>笔控与运动</h2>
+        <label class="field">
+          <span>固件类型</span>
+          <select id="m-firmware">
+            <option value="grbl">Grbl</option>
+            <option value="marlin">Marlin</option>
+            <option value="kat">KAT（Marlin 变体）</option>
+            <option value="ebb">EBB（EiBotBoard）</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>笔控类型</span>
+          <select id="m-pentype">
+            <option value="servo">舵机（Grbl: M5 / M3S）</option>
+            <option value="servo2">舵机2（Servo_bachin：M3S $30/$31）</option>
+            <option value="stepper">步进（Grbl: G1G90 Z / Marlin: Z）</option>
+            <option value="estepper">挤出机 E（仅 Marlin）</option>
+            <option value="laser">激光（M5 / M3S）</option>
+          </select>
+        </label>
+        <div class="btn-row">
+          <button class="tool" data-pen="servo">舵机预设</button>
+          <button class="tool" data-pen="stepper">Z 轴预设</button>
+        </div>
+        <div class="grid2">
+          <label class="field"><span>绘制速度</span><input id="m-feed" type="number" step="50" /></label>
+          <label class="field"><span>点动速度</span><input id="m-jog" type="number" step="50" /></label>
+          <label class="field"><span>落笔延时 s</span><input id="m-ondelay" type="number" step="0.05" /></label>
+          <label class="field"><span>抬笔延时 s</span><input id="m-offdelay" type="number" step="0.05" /></label>
+          <label class="field"><span>抬笔 S</span><input id="m-servoup" type="number" step="10" /></label>
+          <label class="field"><span>落笔 S</span><input id="m-servodown" type="number" step="10" /></label>
+          <label class="field"><span>激光功率</span><input id="m-laser" type="number" step="10" /></label>
+          <label class="field"><span>Z 抬笔</span><input id="m-zup" type="number" step="0.5" /></label>
+          <label class="field"><span>Z 落笔</span><input id="m-zdown" type="number" step="0.5" /></label>
+          <label class="field"><span>Z 速度</span><input id="m-zspeed" type="number" step="100" /></label>
+        </div>
+        <div class="btn-row">
+          <button class="tool" data-speed="1500">慢 1500</button>
+          <button class="tool" data-speed="3000">标准 3000</button>
+          <button class="tool" data-speed="6000">快 6000</button>
+          <button class="tool" data-speed="9000">极速 9000</button>
+        </div>
+        <label class="field"><span>前置代码</span><input id="m-start" type="text" placeholder="用 ; 分隔多条" /></label>
+        <label class="field"><span>后置代码</span><input id="m-end" type="text" placeholder="用 ; 分隔多条" /></label>
+      </section>
+
+      <section class="panel" id="panel-machine">
+        <h2>坐标系</h2>
+        <label class="field">
+          <span>机器原点在纸的哪个角</span>
+          <select id="ax-pos">
+            <option value="LeftUp">左上</option>
+            <option value="RightUp">右上</option>
+            <option value="LeftDown">左下</option>
+            <option value="RightDown">右下</option>
+          </select>
+        </label>
+        <div class="checks">
+          <label><input id="ax-revxy" type="checkbox" /> X/Y 互换</label>
+          <label><input id="ax-revx" type="checkbox" /> X 反向</label>
+          <label><input id="ax-revy" type="checkbox" /> Y 反向</label>
+        </div>
+        <div class="panel-note">预览始终按纸面显示；反向/互换只作用于发给机器的坐标。</div>
+
+        <h2 style="margin-top:16px">机器连接</h2>
+        <div class="serial-row">
+          <select id="serial-port"><option value="">选择串口</option></select>
+          <button class="tool" id="btn-refresh-ports" title="刷新">↻</button>
+        </div>
+        <div class="serial-row">
+          <select id="serial-baud">
+            <option>115200</option><option>250000</option><option>9600</option><option>57600</option>
+          </select>
+          <button class="btn primary" id="btn-connect">连接</button>
+        </div>
+        <div class="machine-status">
+          <span>状态</span><b id="m-state">—</b>
+          <span>位置</span><b id="m-pos">—</b>
+        </div>
+        <div class="jog-pad">
+          <button class="tool jog" data-jog="0,-1">↑</button>
+          <button class="tool jog" data-jog="-1,0">←</button>
+          <button class="tool jog" data-jog="0,1">↓</button>
+          <button class="tool jog" data-jog="1,0">→</button>
+        </div>
+        <label class="field"><span>点动步长 mm</span><input id="jog-step" type="number" step="0.5" value="1" /></label>
+        <div class="btn-row">
+          <button class="tool" id="btn-zero">设为零点</button>
+          <button class="tool" id="btn-home">回原点</button>
+          <button class="tool" id="btn-pen-up">抬笔</button>
+          <button class="tool" id="btn-pen-down">落笔</button>
+        </div>
+        <button class="tool wide" id="btn-unlock">解除 Alarm 锁定（$X）</button>
+        <button class="tool wide" id="btn-pen-test">笔控自检（依次试舵机 S 值 / Z 轴）</button>
+        <div class="fw-block">
+          <h2 style="margin-top:14px">固件参数</h2>
+          <div class="fw-list" id="fw-list">连接后自动读取 $$</div>
+        </div>
+        <div class="log" id="serial-log"></div>
+      </section>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <footer class="bottombar">    <div class="job-info" id="job-info">就绪</div>
+    <div class="job-actions">
+      <button class="btn ghost" id="btn-export">导出 G-code</button>
+      <button class="btn" id="btn-resume" disabled>继续书写</button>
+      <button class="btn primary" id="btn-start">开始书写</button>
+      <button class="btn" id="btn-pause" disabled>暂停</button>
+      <button class="btn" id="btn-stop" disabled>停止</button>
+    </div>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
