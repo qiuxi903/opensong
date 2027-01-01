@@ -9,63 +9,83 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <div class="logo" aria-hidden="true">
-        <svg viewBox="0 0 32 32"><path d="M6 26c6-14 14-20 20-20M6 26c2-8 8-12 12-12M20 6c1 6-4 12-9 14" /></svg>
-      </div>
-      <div>
-        <h1>OpenSong</h1>
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 19c4.5-10 10.5-14 16-14M4 19c2-5.5 6-9 9-9M14 5c.6 4.4-3 8.6-6.6 10" />
+      </svg>
+      <div class="brand-text">
+        <h1>opensong</h1>
         <p>书写机 · 雕刻机上位机</p>
+      </div>
+      <div class="brand-meta">
+        <span>v0.1.0</span>
+        <span class="sep" aria-hidden="true">·</span>
+        <span id="clock">--:--</span>
       </div>
     </div>
     <div class="top-right">
-      <button class="chip" id="btn-settings-import">导入设置包</button>
-      <button class="chip" id="btn-settings-export">导出设置包</button>
-      <button class="chip" id="btn-project-open">打开工程</button>
-      <button class="chip" id="btn-project-save">保存工程</button>
-      <button class="chip" id="btn-fonts-dir" title="切换字库目录">字库目录</button>
+      <div class="action-group" role="group" aria-label="文件操作">
+        <button class="chip" id="btn-settings-import">导入设置包</button>
+        <button class="chip" id="btn-settings-export">导出设置包</button>
+        <button class="chip" id="btn-project-open">打开工程</button>
+        <button class="chip" id="btn-project-save">保存工程</button>
+        <button class="chip" id="btn-fonts-dir" title="切换字库目录">字库目录</button>
+      </div>
       <div class="chip status" id="conn-chip"><span class="dot"></span><span id="conn-text">未连接</span></div>
     </div>
   </header>
 
   <div class="shell">
-    <nav class="rail" id="rail">
+    <nav class="rail" id="rail" aria-label="工作模式">
       <button class="rail-item active" data-mode="text">
-        <span class="ico">文</span><span>文字</span>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h11M4 20h7" /></svg>
+        <span>文字</span>
       </button>
       <button class="rail-item" data-mode="note">
-        <span class="ico">记</span><span>笔记</span>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h13v18H6zM9 8h7M9 12h7M9 16h5" /></svg>
+        <span>笔记</span>
       </button>
       <button class="rail-item" data-mode="grid">
-        <span class="ico">格</span><span>格子</span>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16" /></svg>
+        <span>格子</span>
       </button>
       <button class="rail-item" data-mode="table">
-        <span class="ico">表</span><span>表格</span>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 10h18M3 15h18M10 5v14M16 5v14" /></svg>
+        <span>表格</span>
       </button>
       <button class="rail-item" data-mode="image">
-        <span class="ico">图</span><span>图片</span>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM6 16l4-5 3 3 2-2 3 4M15.5 8.5h.01" /></svg>
+        <span>图片</span>
       </button>
       <button class="rail-item" data-mode="hand">
-        <span class="ico">绘</span><span>手绘</span>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19l4-.8L19 7.2 16.8 5 5.8 15.8 4 19zM14.6 7.2l2.2 2.2" /></svg>
+        <span>手绘</span>
       </button>
       <button class="rail-item" data-mode="svg">
-        <span class="ico">矢</span><span>SVG</span>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18C7 6 17 6 20 18M4 18h.01M20 18h.01M12 8.4h.01" /></svg>
+        <span>SVG</span>
       </button>
       <button class="rail-item" data-mode="dxf">
-        <span class="ico">DX</span><span>DXF</span>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM12 12l8-4.5M12 12v9M12 12L4 7.5" /></svg>
+        <span>DXF</span>
       </button>
       <div class="rail-spacer"></div>
       <button class="rail-item" data-panel="machine">
-        <span class="ico">机</span><span>机器</span>
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v10H4zM8 16v4M16 16v4M8 10h2M14 10h2M9 3h6" /></svg>
+        <span>机器</span>
       </button>
     </nav>
 
     <main class="workspace">
       <div class="toolbar">
+        <div class="workspace-head">
+          <span class="micro">画布 · 纸张预览</span>
+          <span class="workspace-sub" id="paper-label">按纸面毫米坐标绘制</span>
+        </div>
         <div class="toolbar-group">
           <button class="tool" id="btn-fit" title="适应窗口">适应</button>
-          <button class="tool" id="btn-zoom-out">−</button>
+          <button class="tool" id="btn-zoom-out" aria-label="缩小">−</button>
           <span class="zoom-label" id="zoom-label">100%</span>
-          <button class="tool" id="btn-zoom-in">+</button>
+          <button class="tool" id="btn-zoom-in" aria-label="放大">+</button>
         </div>
         <div class="toolbar-group page-nav">
           <button class="tool" id="btn-prev-page">上一页</button>
@@ -82,13 +102,18 @@
         <div class="stage-hint" id="stage-hint">在右侧输入内容，预览会自动更新</div>
       </div>
       <div class="statbar">
-        <span><b id="st-pages">1</b> 页</span>
-        <span><b id="st-lines">0</b> 行</span>
-        <span><b id="st-chars">0</b> 字</span>
-        <span><b id="st-strokes">0</b> 笔画</span>
-        <span><b id="st-length">0</b> m</span>
-        <span><b id="st-time">0</b> 分钟</span>
-        <span class="missing" id="st-missing"></span>
+        <div class="stat-strip">
+          <div class="stat"><span class="micro">页</span><b id="st-pages">1</b></div>
+          <div class="stat"><span class="micro">行</span><b id="st-lines">0</b></div>
+          <div class="stat"><span class="micro">字</span><b id="st-chars">0</b></div>
+          <div class="stat"><span class="micro">笔画</span><b id="st-strokes">0</b></div>
+          <div class="stat"><span class="micro">行程 m</span><b id="st-length">0</b></div>
+          <span class="missing" id="st-missing"></span>
+        </div>
+        <div class="stat-focus">
+          <div class="stat-focus-label"><span class="micro">预计书写</span><span class="micro">按当前速度</span></div>
+          <div class="stat-focus-value"><b id="st-time">0</b><span class="unit">分钟</span></div>
+        </div>
       </div>
     </main>
 
@@ -323,10 +348,10 @@
         </div>
         <div class="panel-note">预览始终按纸面显示；反向/互换只作用于发给机器的坐标。</div>
 
-        <h2 style="margin-top:16px">机器连接</h2>
+        <h2 class="section-gap">机器连接</h2>
         <div class="serial-row">
           <select id="serial-port"><option value="">选择串口</option></select>
-          <button class="tool" id="btn-refresh-ports" title="刷新">↻</button>
+          <button class="tool" id="btn-refresh-ports" title="刷新" aria-label="刷新串口">↻</button>
         </div>
         <div class="serial-row">
           <select id="serial-baud">
@@ -339,10 +364,10 @@
           <span>位置</span><b id="m-pos">—</b>
         </div>
         <div class="jog-pad">
-          <button class="tool jog" data-jog="0,-1">↑</button>
-          <button class="tool jog" data-jog="-1,0">←</button>
-          <button class="tool jog" data-jog="0,1">↓</button>
-          <button class="tool jog" data-jog="1,0">→</button>
+          <button class="tool jog" data-jog="0,-1" aria-label="向上点动">↑</button>
+          <button class="tool jog" data-jog="-1,0" aria-label="向左点动">←</button>
+          <button class="tool jog" data-jog="0,1" aria-label="向下点动">↓</button>
+          <button class="tool jog" data-jog="1,0" aria-label="向右点动">→</button>
         </div>
         <label class="field"><span>点动步长 mm</span><input id="jog-step" type="number" step="0.5" value="1" /></label>
         <div class="btn-row">
@@ -354,7 +379,7 @@
         <button class="tool wide" id="btn-unlock">解除 Alarm 锁定（$X）</button>
         <button class="tool wide" id="btn-pen-test">笔控自检（依次试舵机 S 值 / Z 轴）</button>
         <div class="fw-block">
-          <h2 style="margin-top:14px">固件参数</h2>
+          <h2 class="section-gap">固件参数</h2>
           <div class="fw-list" id="fw-list">连接后自动读取 $$</div>
         </div>
         <div class="log" id="serial-log"></div>
@@ -364,7 +389,8 @@
 
   <div class="toast" id="toast" hidden></div>
 
-  <footer class="bottombar">    <div class="job-info" id="job-info">就绪</div>
+  <footer class="bottombar">
+    <div class="job-info" id="job-info">就绪</div>
     <div class="job-actions">
       <button class="btn ghost" id="btn-export">导出 G-code</button>
       <button class="btn" id="btn-resume" disabled>继续书写</button>

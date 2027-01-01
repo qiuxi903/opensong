@@ -31,7 +31,19 @@ const canvas = $('stage');
 const ctx = canvas.getContext('2d');
 
 /* ---------------- 初始化 ---------------- */
+function startClock() {
+  const el = $('clock');
+  if (!el) return;
+  const tick = () => {
+    const d = new Date();
+    el.textContent = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  };
+  tick();
+  setInterval(tick, 30000);
+}
+
 async function init() {
+  startClock();
   state.settings = await window.api.settings.load();
   if (window.api.fwLabels) {
     const labels = await window.api.fwLabels().catch(() => ({}) || {});
@@ -1305,6 +1317,8 @@ function updateStats() {
   $('st-length').textContent = len.toFixed(2);
   $('st-time').textContent = minutes.toFixed(1);
   $('st-missing').textContent = st.missing.length ? `缺字 ${st.missing.length}：${st.missing.slice(0, 12).join('')}` : '';
+  const page = state.settings.page;
+  $('paper-label').textContent = `${page.width}×${page.height} mm · ${page.lineCount} 行 · F${machine.feed}`;
 }
 
 /* ---------------- G-code / 任务 ---------------- */

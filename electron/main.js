@@ -94,11 +94,11 @@ function wireSerialPermissions(ses) {
 function createWindow() {
   const shotMode = !!process.env.SHOT_PATH;
   const win = new BrowserWindow({
-    width: 1480,
+    width: Number(process.env.SHOT_WIDTH || 1480),
     height: Number(process.env.SHOT_HEIGHT || 940),
-    minWidth: 1180,
-    minHeight: 720,
-    backgroundColor: '#0f1115',
+    minWidth: 880,
+    minHeight: 640,
+    backgroundColor: '#0d0e10',
     title: 'OpenSong 书写机',
     autoHideMenuBar: true,
     show: !shotMode,
