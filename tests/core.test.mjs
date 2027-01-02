@@ -128,6 +128,45 @@ fontTest('G-code：抬落笔与 G1 坐标', () => {
   assert.deepEqual(penCommands({ penType: 'stepper', firmware: 'marlin', penUpMM: 0, penDownMM: 2 }).down, ['G1G90 Z2 F3000']);
 });
 
+test('G-code：默认保持原始笔画顺序、方向与分段（不重排/不反向/不合并）', () => {
+  const a = [{ x: 0, y: 0 }, { x: 1, y: 0 }];
+  const b = [{ x: 100, y: 0 }, { x: 101, y: 0 }];
+  const c = [{ x: 5, y: 0 }, { x: 6, y: 0 }];
+  const e = [{ x: 200, y: 0 }, { x: 10, y: 0 }];
+  const d = [{ x: 1.1, y: 0 }, { x: 2, y: 0 }];
+  const g0 = (prog) => prog.lines.filter((l) => l.startsWith('G0 X')).map((l) => l);
+  const natural = buildGcode({ pages: [[a, b, c, e, d]], machine: { ...DEFAULT_MACHINE, penType: 'servo' } });
+  assert.deepEqual(g0(natural), [
+    'G0 X0 Y0', 'G0 X100 Y0', 'G0 X5 Y0', 'G0 X200 Y0', 'G0 X1.1 Y0', 'G0 X0 Y0',
+  ]);
+  assert.equal(natural.stats.strokes, 5);
+  assert.match(natural.text, /G0 X200 Y0\nM3S1000\nG4 P0\.05\nG1 X10 Y0/, '反向笔画应保持原方向');
+  const optimized = buildGcode({ pages: [[a, d, b, c, e]], machine: { ...DEFAULT_MACHINE, penType: 'servo', order: true } });
+  assert.equal(optimized.stats.strokes, 4, '显式 order:true 才启用 nearDst 合并');
+  assert.notDeepEqual(g0(optimized), g0(natural), '显式 order:true 才做最近邻重排');
+});
+
+fontTest('G-code：文字笔顺与排版原始笔画逐笔一致', () => {
+  const font = new GFont(fontPath);
+  const glyphs = new Map();
+  for (const ch of '十好') glyphs.set(ch.codePointAt(0), font.glyph(ch.codePointAt(0)));
+  const layout = buildLayout({ page: DEFAULT_PAGE, text: '十好', em: font.em, glyphs });
+  const raw = [];
+  for (const l of layout.pages[0].lines) {
+    for (const it of l.items) {
+      for (const s of mapGlyph(it.glyph, it.ox, it.oy, it.scale, false, it)) raw.push(s);
+    }
+  }
+  const program = buildGcode({ pages: [raw], machine: DEFAULT_MACHINE });
+  assert.equal(program.stats.strokes, raw.length, '不应合并或拆分字库笔画');
+  const starts = program.lines.filter((l) => l.startsWith('G0 X')).slice(0, raw.length)
+    .map((l) => { const m = /^G0 X(-?[\d.]+) Y(-?[\d.]+)/.exec(l); return [Number(m[1]), Number(m[2])]; });
+  raw.forEach((s, i) => {
+    assert.ok(Math.abs(starts[i][0] - s[0].x) < 0.02 && Math.abs(starts[i][1] - s[0].y) < 0.02,
+      `第 ${i + 1} 笔起点应按原始笔顺`);
+  });
+});
+
 test("坐标系：四角与反向", () => {
   const p = { x: 10, y: 20 };
   assert.deepEqual(applyAxesPoint(p, 100, 60, AXES_DEFAULT), { x: 10, y: 20 });

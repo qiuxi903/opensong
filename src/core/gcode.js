@@ -15,6 +15,9 @@ export const DEFAULT_MACHINE = {
   zUp: 0,
   zDown: 5,
   zSpeed: 3000,
+  // 默认严格按排版/字库原始笔画顺序书写，保证笔顺与预览一致；
+  // 仅当显式设为 true 时才做空走优化（会打乱笔顺，只适合非文字绘图）
+  order: false,
   startGcode: '',
   endGcode: '',
 };
@@ -71,7 +74,7 @@ function customLines(text) {
 }
 
 
-/** 路径排序：先按 nearDst 合并相接路径，再贪心最近邻（可反向） */
+/** 路径排序（仅显式启用 m.order === true 时使用）：先按 nearDst 合并相接路径，再贪心最近邻（可反向） */
 export function orderStrokes(strokes, nearDst = 0.3) {
   if (!strokes.length) return strokes;
   const out = [];
@@ -141,7 +144,8 @@ export function buildGcode({ pages, machine = DEFAULT_MACHINE }) {
   if (m.penType === 'stepper') push(`G0 Z${fmt(m.zUp)} F${m.zSpeed}`);
 
   pages.forEach((rawStrokes, pageIndex) => {
-    const pageStrokes = m.order === false ? rawStrokes : orderStrokes(rawStrokes, nearDst);
+    // 默认保持原始笔画顺序与方向（字库/排版顺序即笔顺）；空走优化需显式开启
+    const pageStrokes = m.order === true ? orderStrokes(rawStrokes, nearDst) : rawStrokes;
     push(`; ---- page ${pageIndex + 1} ----`);
     pageStrokes.forEach((stroke) => {
       if (stroke.length < 2) return;
