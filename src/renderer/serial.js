@@ -8,6 +8,7 @@ export class GrblLink {
     this.port = null;
     this.reader = null;
     this.writer = null;
+    this._readLoopPromise = null;
     this.connected = false;
     this.pending = [];
     this.job = null;
@@ -29,16 +30,31 @@ export class GrblLink {
 
   async connect(baud = 115200) {
     if (this.connected) return true;
-    this.port = await navigator.serial.requestPort();
-    await this.port.open({ baudRate: Number(baud), dataBits: 8, stopBits: 1, parity: 'none' });
-    this.writer = this.port.writable.getWriter();
-    this.reader = this.port.readable.getReader();
-    this.connected = true;
-    this._readLoop();
-    this.on.connect?.(true);
-    this.statusTimer = setInterval(() => this.queryStatus(), 450);
-    await this.rawWrite('\x18');
-    return true;
+    const port = await navigator.serial.requestPort();
+    const options = { baudRate: Number(baud), dataBits: 8, stopBits: 1, parity: 'none' };
+    try {
+      await port.open(options);
+    } catch (e) {
+      // 上一次断开若未释放干净，端口可能仍处于打开状态：关闭后重试一次
+      if (!/already open/i.test(String(e?.message || e))) throw e;
+      try { await port.close(); } catch { /* ignore */ }
+      await port.open(options);
+    }
+    this.port = port;
+    try {
+      this.writer = port.writable.getWriter();
+      this.reader = port.readable.getReader();
+      this.connected = true;
+      this.alarm = false;
+      this._readLoopPromise = this._readLoop().finally(() => { this._readLoopPromise = null; });
+      this.on.connect?.(true);
+      this.statusTimer = setInterval(() => this.queryStatus(), 450);
+      await this.rawWrite('\x18');
+      return true;
+    } catch (e) {
+      await this.disconnect();
+      throw e;
+    }
   }
 
   async disconnect() {
@@ -47,20 +63,39 @@ export class GrblLink {
     this.statusTimer = null;
     for (const p of this.pending) { clearTimeout(p.timer); p.resolve('disconnected'); }
     this.pending = [];
-    try { this.reader?.cancel(); } catch { /* ignore */ }
-    try { this.writer?.releaseLock(); } catch { /* ignore */ }
-    try { await this.port?.close(); } catch { /* ignore */ }
     this.connected = false;
+    this.streaming = false;
+    if (this.ackWaiter) { const w = this.ackWaiter; this.ackWaiter = null; w(); }
+
+    const port = this.port;
+    const reader = this.reader;
+    const writer = this.writer;
+    const readLoop = this._readLoopPromise;
     this.port = this.reader = this.writer = null;
+
+    if (reader) {
+      // Web Serial 要求先取消读取并等待读循环退出、释放 reader/writer 锁，之后 port.close() 才能成功
+      try { await reader.cancel(); } catch { /* ignore */ }
+      try { await readLoop; } catch { /* ignore */ }
+      try { reader.releaseLock(); } catch { /* ignore */ }
+    }
+    if (writer) {
+      try { writer.releaseLock(); } catch { /* ignore */ }
+    }
+    if (port) {
+      try { await port.close(); } catch (e) { this.on.notice?.(`关闭串口失败：${e?.message || e}`); }
+    }
     this.on.connect?.(false);
   }
 
   async _readLoop() {
+    const reader = this.reader;
+    if (!reader) return;
     const decoder = new TextDecoder();
     let buf = '';
     try {
       while (true) {
-        const { value, done } = await this.reader.read();
+        const { value, done } = await reader.read();
         if (done) break;
         buf += decoder.decode(value, { stream: true });
         let nl;

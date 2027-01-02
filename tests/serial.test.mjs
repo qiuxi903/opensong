@@ -63,6 +63,67 @@ test('无归零开关：回工作原点发送 G0 X0 Y0', async () => {
   assert.ok(link.sent.includes('G0 X0 Y0'));
 });
 
+test('断开后能重新连接同一串口（释放 reader/writer 锁并关闭端口）', async () => {
+  let open = false;
+  let readerLocked = false;
+  let writerLocked = false;
+  let pendingRead = null;
+  let cancelled = false;
+  const reader = {
+    read() {
+      if (cancelled) return Promise.resolve({ value: undefined, done: true });
+      return new Promise((resolve) => { pendingRead = resolve; });
+    },
+    async cancel() {
+      cancelled = true;
+      if (pendingRead) { const r = pendingRead; pendingRead = null; r({ value: undefined, done: true }); }
+    },
+    releaseLock() {
+      if (pendingRead) throw new Error('Cannot release a locked reader');
+      readerLocked = false;
+    },
+  };
+  const writer = {
+    async write() {},
+    releaseLock() { writerLocked = false; },
+  };
+  const port = {
+    get readable() { return open ? { getReader() { readerLocked = true; cancelled = false; return reader; } } : null; },
+    get writable() { return open ? { getWriter() { writerLocked = true; return writer; } } : null; },
+    async open() {
+      if (open) throw new Error("Failed to execute 'open' on 'SerialPort': The port is already open.");
+      open = true;
+    },
+    async close() {
+      if (readerLocked || writerLocked) throw new Error('InvalidStateError: port is locked');
+      open = false;
+    },
+  };
+
+  const prevNav = globalThis.navigator;
+  const prevSerial = prevNav?.serial;
+  const nav = prevNav || {};
+  Object.defineProperty(nav, 'serial', { value: { requestPort: async () => port }, configurable: true });
+  if (!prevNav) Object.defineProperty(globalThis, 'navigator', { value: nav, configurable: true });
+  try {
+    const link = new GrblLink({});
+    await link.connect(115200);
+    assert.equal(open, true);
+    assert.equal(readerLocked, true);
+    assert.equal(writerLocked, true);
+    await link.disconnect();
+    assert.equal(open, false, '断开后端口必须已关闭');
+    assert.equal(readerLocked, false, 'reader 锁必须释放');
+    assert.equal(writerLocked, false, 'writer 锁必须释放');
+    await link.connect(115200);
+    assert.equal(open, true, '断开后应可重新打开同一串口');
+    await link.disconnect();
+    assert.equal(open, false);
+  } finally {
+    if (prevNav) Object.defineProperty(prevNav, 'serial', { value: prevSerial, configurable: true });
+  }
+});
+
 test('Alarm 中止作业并解锁', async () => {
   const link = new GrblLink({});
   link.connected = true;
