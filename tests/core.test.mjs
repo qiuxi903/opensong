@@ -82,6 +82,61 @@ fontTest('格子：一字一格 + 分页', () => {
   assert.equal(more.pages.length, 2);
 });
 
+fontTest('格子作文本：正方格、分段缩进、标点居中、空格占格', () => {
+  const font = new GFont(fontPath);
+  const glyphs = new Map();
+  for (const ch of '一二三四五，。') {
+    const g = font.glyph(ch.codePointAt(0));
+    if (g) glyphs.set(ch.codePointAt(0), g);
+  }
+  const page = { ...DEFAULT_PAGE, width: 190, height: 266, margin: { top: 22.4, right: 20, bottom: 25.9, left: 20 }, lineCount: 24 };
+  const grid = buildCellsLayout({
+    page, em: font.em, glyphs,
+    cells: { mode: 'grid', text: '一二\n三，四\n\n五', cols: 5, rows: 4, gapX: 0, gapY: 0, fontScale: 80, indent: 2 },
+  });
+  assert.ok(Math.abs(grid.cellW - grid.cellH) < 1e-9, '格子应为正方格');
+  assert.equal(grid.pages.length, 1);
+  assert.equal(grid.pages[0].cells.length, 20, '每页应显示完整 5×4 方格');
+  assert.equal(grid.pages[0].items.length, 6);
+
+  const centerOf = (it) => {
+    const g = it.glyph;
+    const s = it.scale;
+    return {
+      x: it.ox + (g.maxX - g.minX) * s / 2,
+      y: it.oy + ((g.minY + g.maxY) / 2) * s,
+    };
+  };
+  const cellOfIn = (layout) => (it) => {
+    const c = centerOf(it);
+    const box = layout.pages[0].cells.find((b) =>
+      Math.abs(c.x - (b.x + b.w / 2)) < 1e-6 && Math.abs(c.y - (b.y + b.h / 2)) < 1e-6);
+    return box ? [box.row, box.col] : null;
+  };
+  const positions = grid.pages[0].items.map(cellOfIn(grid));
+  assert.deepEqual(positions, [
+    [0, 2], [0, 3],           // 首行缩进 2 格：一、二
+    [1, 2], [1, 3], [1, 4],   // 新段落重新缩进：三、，、四（标点占一格并居中）
+    [3, 2],                   // 空行占一整行；五 在下一段首行缩进后
+  ]);
+
+  // 空格占一格，不产生笔画
+  const spaced = buildCellsLayout({
+    page, em: font.em, glyphs,
+    cells: { mode: 'grid', text: '一 二', cols: 4, rows: 2, gapX: 0, gapY: 0, indent: 0 },
+  });
+  assert.equal(spaced.pages[0].items.length, 2);
+  assert.deepEqual(spaced.pages[0].items.map(cellOfIn(spaced)), [[0, 0], [0, 2]]);
+
+  // 满页自动分页，且不产生多余空白尾页
+  const paged = buildCellsLayout({
+    page, em: font.em, glyphs,
+    cells: { mode: 'grid', text: '一二三四五', cols: 2, rows: 2, gapX: 0, gapY: 0, indent: 0 },
+  });
+  assert.equal(paged.pages.length, 2);
+  assert.equal(paged.pages[1].items.length, 1);
+});
+
 fontTest('表格：TSV 解析与单元格排版', () => {
   const table = parseTable('姓名\t班级\n张三\t一班\n李四\t二班');
   assert.equal(table.length, 3);

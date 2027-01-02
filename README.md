@@ -9,9 +9,9 @@
 
 在 [Releases](https://github.com/qiuxi903/opensong/releases) 下载：
 
-- `OpenSong-0.1.7-Setup-Chinese.exe`：简体中文图形安装器，可自定义安装目录，附带 CH340 / CH341 USB 串口驱动
-- `OpenSong-0.1.7-win-x64-exe-build.zip`：完整 exe 构建压缩包，解压后运行 `OpenSong 书写机.exe`，附带 CH340 / CH341 驱动
-- `OpenSong-portable-v0.1.7.zip`：便携版 zip，解压即用，附带 CH340 / CH341 驱动
+- `OpenSong-0.1.8-Setup-Chinese.exe`：简体中文图形安装器，可自定义安装目录，附带 CH340 / CH341 USB 串口驱动
+- `OpenSong-0.1.8-win-x64-exe-build.zip`：完整 exe 构建压缩包，解压后运行 `OpenSong 书写机.exe`，附带 CH340 / CH341 驱动
+- `OpenSong-portable-v0.1.8.zip`：便携版 zip，解压即用，附带 CH340 / CH341 驱动
 
 驱动也可在软件「机器连接 → 安装 USB 串口驱动（CH340 / CH341）」中一键启动，或手动运行安装目录 `resources/drivers/CH340-driver.exe`。字体不随包分发，首次启动后用「字库目录」选择你的 `.gfont` 字库。
 
@@ -30,7 +30,7 @@ npm test
 | 模块 | 说明 |
 |---|---|
 | 文字 | 段落/换行/自动分页，行高、字号%、基线、字距、对齐、旋转、偏移 |
-| 笔记 / 格子 | 横线本、作文本/教案本：行列、格距、字号占格，自动分页 |
+| 笔记 / 格子 | 横线本；方格作文本：正方格一字一格（含标点居中）、分段换行、首行缩进、空格占格，自动分页，20×20 / 20×15 快捷规格 |
 | 表格 | 单元格套打；支持从 Excel/WPS 粘贴，或直接导入 .xlsx/.xls/.csv（多工作表切换） |
 | 图片 | 实心图（扫描线填充，可调每毫米行数、横向/竖向）、轮廓、照片边缘；potrace 矢量化 |
 | SVG | path/rect/circle/ellipse/line/polyline/polygon，支持 transform 继承与 `<text>` 文字转矢量 |

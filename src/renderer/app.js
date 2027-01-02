@@ -134,6 +134,7 @@ async function init() {
   $('g-gapx').value = state.settings.grid.gapX;
   $('g-gapy').value = state.settings.grid.gapY;
   $('g-scale').value = state.settings.grid.fontScale;
+  $('g-indent').value = state.settings.grid.indent ?? 2;
   $('t-data').value = state.settings.tableData || '';
   $('t-rows').value = state.settings.tableRows;
   $('t-scale').value = state.settings.tableScale;
@@ -588,11 +589,20 @@ function bindEvents() {
     }
   });
   $('btn-connect').addEventListener('click', toggleConnect);
-  const gridFields = [['g-cols', 'cols'], ['g-rows', 'rows'], ['g-gapx', 'gapX'], ['g-gapy', 'gapY'], ['g-scale', 'fontScale']];
+  const gridFields = [['g-cols', 'cols'], ['g-rows', 'rows'], ['g-gapx', 'gapX'], ['g-gapy', 'gapY'], ['g-scale', 'fontScale'], ['g-indent', 'indent']];
   for (const [id, key] of gridFields) {
     $(id).addEventListener('input', () => {
       const num = Number($(id).value);
       if (Number.isFinite(num)) { state.settings.grid[key] = num; scheduleRefresh(); saveSoon(); }
+    });
+  }
+  for (const [id, cols, rows] of [['g-preset-400', 20, 20], ['g-preset-300', 20, 15]]) {
+    $(id)?.addEventListener('click', () => {
+      Object.assign(state.settings.grid, { cols, rows });
+      $('g-cols').value = cols;
+      $('g-rows').value = rows;
+      scheduleRefresh();
+      saveSoon();
     });
   }
   $('btn-xlsx').addEventListener('click', async () => {
@@ -782,6 +792,7 @@ function applySettingsToUi() {
   $('g-gapx').value = state.settings.grid.gapX;
   $('g-gapy').value = state.settings.grid.gapY;
   $('g-scale').value = state.settings.grid.fontScale;
+  $('g-indent').value = state.settings.grid.indent ?? 2;
   $('t-data').value = state.settings.tableData || '';
   $('t-rows').value = state.settings.tableRows;
   $('t-scale').value = state.settings.tableScale;
@@ -894,7 +905,7 @@ async function refresh(refit) {
       mode: 'grid', text: state.settings.content, align: 'center',
       cols: state.settings.grid.cols, rows: state.settings.grid.rows,
       gapX: state.settings.grid.gapX, gapY: state.settings.grid.gapY,
-      fontScale: state.settings.grid.fontScale,
+      fontScale: state.settings.grid.fontScale, indent: state.settings.grid.indent ?? 2,
     } });
   } else if (state.mode === 'table') {
     state.layout = buildCellsLayout({ page, em, glyphs: state.glyphs, cells: {

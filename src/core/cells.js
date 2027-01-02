@@ -1,4 +1,4 @@
-// 格子 / 表格排版：把内容放进固定单元格（作文本、教案本、Excel 套打）
+// 格子 / 表格排版：把内容放进固定单元格（方格作文本、教案本、Excel 套打）
 // 输出结构与文本排版一致（pages → items → ox/oy/scale），便于预览与 G-code 复用
 
 export function buildCellsLayout({ page, cells, em, glyphs }) {
@@ -6,51 +6,73 @@ export function buildCellsLayout({ page, cells, em, glyphs }) {
   const boxH = page.height - page.margin.top - page.margin.bottom;
   const isTable = cells.mode === 'table';
   const tableRows = isTable ? (cells.table || []) : [];
-  const cols = Math.max(1, isTable ? Math.max(1, ...tableRows.map((r) => r.length)) : cells.cols);
-  const rows = Math.max(1, isTable ? (cells.rows || 20) : cells.rows);
-  const gapX = cells.gapX || 0;
-  const gapY = cells.gapY || 0;
-  const cellW = Math.max(0.5, (boxW - (cols - 1) * gapX) / cols);
-  const cellH = Math.max(0.5, (boxH - (rows - 1) * gapY) / rows);
-  const perPage = cols * rows;
+  const cols = Math.max(1, isTable ? Math.max(1, ...tableRows.map((r) => r.length)) : Math.round(cells.cols) || 1);
+  const rows = Math.max(1, isTable ? (cells.rows || 20) : Math.round(cells.rows) || 1);
+  const gapX = Math.max(0, Number(cells.gapX) || 0);
+  const gapY = Math.max(0, Number(cells.gapY) || 0);
   const scalePct = cells.fontScale ?? 80;
   const missing = new Set();
 
-  // 表格模式按行列填充；格子模式逐字填充
-  const entries = isTable
-    ? tableRows.flatMap((row, r) => row.map((text, c) => ({ text, r, c })))
-    : Array.from(cells.text || '').filter((ch) => ch !== '\n' && ch !== '\r' && ch !== ' ').map((ch, i) => ({ text: ch, i }));
-
-  const pages = [];
-  const columnCount = cols;
-  const rowCount = isTable ? tableRows.length : rows;
+  // 方格作文本使用等宽等高正方格（水平居中、顶部对齐）；表格按可用区域拉伸
+  let cellW;
+  let cellH;
+  let gridX;
+  if (isTable) {
+    cellW = Math.max(0.5, (boxW - (cols - 1) * gapX) / cols);
+    cellH = Math.max(0.5, (boxH - (rows - 1) * gapY) / rows);
+    gridX = page.margin.left;
+  } else {
+    const wFit = (boxW - (cols - 1) * gapX) / cols;
+    const hFit = (boxH - (rows - 1) * gapY) / rows;
+    const side = Math.max(0.5, Math.min(wFit, hFit));
+    cellW = side;
+    cellH = side;
+    const gridW = cols * cellW + (cols - 1) * gapX;
+    gridX = page.margin.left + Math.max(0, (boxW - gridW) / 2);
+  }
+  const gridY = page.margin.top;
 
   const cellBox = (r, c) => ({
-    x: page.margin.left + c * (cellW + gapX),
-    y: page.margin.top + r * (cellH + gapY),
+    x: gridX + c * (cellW + gapX),
+    y: gridY + r * (cellH + gapY),
     w: cellW,
     h: cellH,
   });
 
-  const pushItem = (pg, item) => { pg.items.push(item); };
+  const pages = [];
+  const newPage = () => {
+    const pg = { index: pages.length, items: [], cells: [] };
+    pages.push(pg);
+    return pg;
+  };
 
-  const addGlyph = (pg, code, x, y, scale, box) => {
+  // mapGlyph 会以 minX 为左边界归一化，因此 ox 直接传目标左边缘
+  const pushCellGlyph = (pg, code, g, box, scale) => {
+    const gw = (g.maxX - g.minX) * scale;
+    const gh = (g.maxY - g.minY) * scale;
+    const ox = box.x + (box.w - gw) / 2;
+    const oy = box.y + (box.h - gh) / 2 - g.minY * scale;
+    pg.items.push({ code, glyph: g, ox, oy, scale });
+  };
+
+  // 表格模式：单元格内按行排字
+  const addTableGlyph = (pg, code, x, y, scale, box) => {
     const g = glyphs.get(code);
     if (!g) { missing.add(String.fromCodePoint(code)); return; }
     const fitW = g.advance > 0 ? (box.w * 0.94) / (g.advance * scale) : 1;
     const s = Math.min(scale, scale * fitW);
-    pushItem(pg, { code, glyph: g, ox: x - g.minX * s, oy: y, scale: s });
+    pg.items.push({ code, glyph: g, ox: x, oy: y, scale: s });
   };
 
-  if (cells.mode === 'table') {
-    const pageRows = Math.max(1, Math.floor((rows)));
-    let page = { index: 0, items: [], cells: [] };
-    pages.push(page);
+  let charCount = 0;
+
+  if (isTable) {
+    const entries = tableRows.flatMap((row, r) => row.map((text, c) => ({ text, r, c })));
+    charCount = entries.filter((e) => e.text && e.text.length).length;
+    const pageRows = Math.max(1, rows);
+    let page = newPage();
     for (const item of entries) {
-      if (item.r >= pageRows * (pages.length)) {
-        page = { index: pages.length, items: [], cells: [] };
-        pages.push(page);
-      }
+      if (item.r >= pageRows * pages.length) page = newPage();
       const localRow = item.r % pageRows;
       const box = cellBox(localRow, item.c);
       page.cells.push({ ...box, col: item.c, row: localRow });
@@ -67,40 +89,75 @@ export function buildCellsLayout({ page, cells, em, glyphs }) {
           if (!g) { missing.add(ch); continue; }
           const adv = g.advance * gScale + (cells.space || 0);
           if (penX + adv > box.x + box.w - pad) break;
-          addGlyph(page, code, penX, baseline, gScale, box);
+          addTableGlyph(page, code, penX, baseline, gScale, box);
           penX += adv;
         }
       });
     }
   } else {
-    let page = { index: 0, items: [], cells: [] };
-    pages.push(page);
-    const chars = Array.from(cells.text || '').filter((ch) => ch !== '\n' && ch !== '\r' && ch !== ' ' && ch !== '\t');
-    chars.forEach((ch, idx) => {
-      const pageIdx = Math.floor(idx / perPage);
-      if (pageIdx !== pages.length - 1) {
-        page = { index: pageIdx, items: [], cells: [] };
-        pages.push(page);
-      }
-      const local = idx % perPage;
+    // 方格作文本：一字一格（含标点），换行分段，首行缩进，空格占一格，满行自动换行、满页自动分页
+    const rawText = String(cells.text ?? '').replace(/\r\n?/g, '\n');
+    const paragraphs = rawText.split('\n');
+    if (paragraphs.length > 1 && paragraphs[paragraphs.length - 1] === '') paragraphs.pop();
+    const indent = Math.max(0, Math.min(cols - 1, Math.round(cells.indent ?? 0)));
+    const baseScale = (cellH * (scalePct / 100)) / Math.max(1, em);
+    const perPage = cols * rows;
+    let pos = 0;
+
+    const ensurePage = (pageIdx) => {
+      while (pages.length <= pageIdx) newPage();
+      return pages[pageIdx];
+    };
+    const nextRowStart = () => {
+      const rem = pos % cols;
+      if (rem !== 0) pos += cols - rem;
+    };
+    const placeChar = (ch) => {
+      const pageIdx = Math.floor(pos / perPage);
+      const local = pos % perPage;
       const r = Math.floor(local / cols);
       const c = local % cols;
+      const pg = ensurePage(pageIdx);
       const box = cellBox(r, c);
-      page.cells.push({ ...box, col: c, row: r });
       const code = ch.codePointAt(0);
       const g = glyphs.get(code);
-      if (!g) { missing.add(ch); return; }
-      const baseScale = (cellH * (scalePct / 100)) / Math.max(1, em);
-      const w = g.advance * baseScale;
-      const h = (g.maxY - g.minY) * baseScale;
-      const x = box.x + (box.w - w) / 2;
-      const oy = box.y + (box.h - h) / 2 - g.minY * baseScale;
-      pushItem(page, { code, glyph: g, ox: x - g.minX * baseScale, oy, scale: baseScale });
-    });
+      if (!g) missing.add(ch);
+      else pushCellGlyph(pg, code, g, box, baseScale);
+      charCount++;
+      pos++;
+    };
+
+    for (const para of paragraphs) {
+      const chars = Array.from(para);
+      if (!chars.length) {
+        // 空行占一整行
+        nextRowStart();
+        pos += cols;
+        continue;
+      }
+      pos += indent;
+      for (const ch of chars) {
+        if (ch === ' ' || ch === '\u3000' || ch === '\u00a0') pos += 1;
+        else if (ch === '\t') pos += 2;
+        else placeChar(ch);
+      }
+      nextRowStart();
+    }
+    if (!pages.length) newPage();
+
+    // 预览用完整方格（不参与笔画/G-code，仅作参考线）
+    for (const pg of pages) {
+      pg.cells = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) pg.cells.push({ ...cellBox(r, c), col: c, row: r });
+      }
+    }
   }
 
   const strokeCount = pages.reduce((n, p) => n + p.items.reduce((m, it) => m + it.glyph.strokes.length, 0), 0);
   const pointCount = pages.reduce((n, p) => n + p.items.reduce((m, it) => m + it.glyph.pointCount, 0), 0);
+  const columnCount = cols;
+  const rowCount = isTable ? rows : rows;
 
   return {
     pages,
@@ -108,8 +165,8 @@ export function buildCellsLayout({ page, cells, em, glyphs }) {
     grid: { cols, rows, columns: columnCount, rows: rowCount },
     stats: {
       pages: pages.length,
-      lines: rowCount,
-      chars: entries.filter((e) => e.text && e.text.length).length,
+      lines: isTable ? rowCount : pages.length * rows,
+      chars: charCount,
       strokes: strokeCount,
       points: pointCount,
       missing: [...missing],
