@@ -129,12 +129,7 @@ async function init() {
   const initial = state.settings.content || '示例：春江潮水连海平，海上明月共潮生。\n滟滟随波千万里，何处春江无月明。';
   state.settings.content = initial;
   $('content').value = initial;
-  $('g-cols').value = state.settings.grid.cols;
-  $('g-rows').value = state.settings.grid.rows;
-  $('g-gapx').value = state.settings.grid.gapX;
-  $('g-gapy').value = state.settings.grid.gapY;
-  $('g-scale').value = state.settings.grid.fontScale;
-  $('g-indent').value = state.settings.grid.indent ?? 2;
+  syncGridInputs();
   $('t-data').value = state.settings.tableData || '';
   $('t-rows').value = state.settings.tableRows;
   $('t-scale').value = state.settings.tableScale;
@@ -589,22 +584,30 @@ function bindEvents() {
     }
   });
   $('btn-connect').addEventListener('click', toggleConnect);
-  const gridFields = [['g-cols', 'cols'], ['g-rows', 'rows'], ['g-gapx', 'gapX'], ['g-gapy', 'gapY'], ['g-scale', 'fontScale'], ['g-indent', 'indent']];
+  const gridFields = [['g-cols', 'cols'], ['g-rows', 'rows'], ['g-gapx', 'gapX'], ['g-gapy', 'rowGapPct'], ['g-scale', 'fontScale'], ['g-indent', 'indent']];
   for (const [id, key] of gridFields) {
     $(id).addEventListener('input', () => {
       const num = Number($(id).value);
       if (Number.isFinite(num)) { state.settings.grid[key] = num; scheduleRefresh(); saveSoon(); }
     });
   }
-  for (const [id, cols, rows] of [['g-preset-400', 20, 20], ['g-preset-300', 20, 15]]) {
+  for (const [id, preset] of Object.entries({
+    'g-preset-400': { cols: 20, rows: 20 },
+    'g-preset-361': { cols: 19, rows: 19, gapX: 0, rowGapPct: 50, indent: 2, titleCenter: true },
+    'g-preset-300': { cols: 20, rows: 15 },
+  })) {
     $(id)?.addEventListener('click', () => {
-      Object.assign(state.settings.grid, { cols, rows });
-      $('g-cols').value = cols;
-      $('g-rows').value = rows;
+      Object.assign(state.settings.grid, preset);
+      syncGridInputs();
       scheduleRefresh();
       saveSoon();
     });
   }
+  $('g-title-center')?.addEventListener('change', () => {
+    state.settings.grid.titleCenter = $('g-title-center').checked;
+    scheduleRefresh();
+    saveSoon();
+  });
   $('btn-xlsx').addEventListener('click', async () => {
     if (!window.api.xlsx) return;
     const res = await window.api.xlsx.pick();
@@ -777,6 +780,17 @@ function stripUndefined(obj) {
   return out;
 }
 
+function syncGridInputs() {
+  const g = state.settings.grid;
+  $('g-cols').value = g.cols;
+  $('g-rows').value = g.rows;
+  $('g-gapx').value = g.gapX;
+  $('g-gapy').value = g.rowGapPct ?? 50;
+  $('g-scale').value = g.fontScale;
+  $('g-indent').value = g.indent ?? 2;
+  $('g-title-center').checked = g.titleCenter !== false;
+}
+
 function applySettingsToUi() {
   for (const [id, path] of PAGE_FIELDS) $(id).value = getPath(state.settings.page, path);
   syncMachineInputs();
@@ -787,12 +801,7 @@ function applySettingsToUi() {
   $('ax-revxy').checked = axes.revXY;
   $('ax-revx').checked = axes.revX;
   $('ax-revy').checked = axes.revY;
-  $('g-cols').value = state.settings.grid.cols;
-  $('g-rows').value = state.settings.grid.rows;
-  $('g-gapx').value = state.settings.grid.gapX;
-  $('g-gapy').value = state.settings.grid.gapY;
-  $('g-scale').value = state.settings.grid.fontScale;
-  $('g-indent').value = state.settings.grid.indent ?? 2;
+  syncGridInputs();
   $('t-data').value = state.settings.tableData || '';
   $('t-rows').value = state.settings.tableRows;
   $('t-scale').value = state.settings.tableScale;
@@ -904,8 +913,9 @@ async function refresh(refit) {
     state.layout = buildCellsLayout({ page, em, glyphs: state.glyphs, cells: {
       mode: 'grid', text: state.settings.content, align: 'center',
       cols: state.settings.grid.cols, rows: state.settings.grid.rows,
-      gapX: state.settings.grid.gapX, gapY: state.settings.grid.gapY,
+      gapX: state.settings.grid.gapX, rowGapRatio: (state.settings.grid.rowGapPct ?? 50) / 100,
       fontScale: state.settings.grid.fontScale, indent: state.settings.grid.indent ?? 2,
+      titleCenter: state.settings.grid.titleCenter !== false,
     } });
   } else if (state.mode === 'table') {
     state.layout = buildCellsLayout({ page, em, glyphs: state.glyphs, cells: {
@@ -1352,14 +1362,33 @@ function render() {
     }
   }
 
-  // 单元格参考线（格子 / 表格）
+  // 单元格参考线（格子 / 表格）：共享边只画一次，避免相邻格子重复描边变粗
   const pageCells = state.layout?.pages[state.pageIndex]?.cells;
   if (pageCells?.length) {
-    ctx.strokeStyle = 'rgba(70,110,160,0.3)';
+    ctx.save();
+    ctx.strokeStyle = 'rgba(70, 110, 160, 0.32)';
     ctx.lineWidth = 1;
+    ctx.beginPath();
+    const seen = new Set();
+    const seg = (x1, y1, x2, y2) => {
+      const k = `${Math.round(x1)},${Math.round(y1)},${Math.round(x2)},${Math.round(y2)}`;
+      if (seen.has(k)) return;
+      seen.add(k);
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+    };
     for (const c of pageCells) {
-      ctx.strokeRect(v.ox + c.x * v.scale, v.oy + c.y * v.scale, c.w * v.scale, c.h * v.scale);
+      const x1 = v.ox + c.x * v.scale;
+      const y1 = v.oy + c.y * v.scale;
+      const x2 = x1 + c.w * v.scale;
+      const y2 = y1 + c.h * v.scale;
+      seg(x1, y1, x2, y1);
+      seg(x2, y1, x2, y2);
+      seg(x1, y2, x2, y2);
+      seg(x1, y1, x1, y2);
     }
+    ctx.stroke();
+    ctx.restore();
   }
 
   // 笔画

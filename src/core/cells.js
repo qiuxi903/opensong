@@ -17,14 +17,27 @@ export function buildCellsLayout({ page, cells, em, glyphs }) {
   let cellW;
   let cellH;
   let gridX;
+  let gridGapY = gapY;
   if (isTable) {
     cellW = Math.max(0.5, (boxW - (cols - 1) * gapX) / cols);
     cellH = Math.max(0.5, (boxH - (rows - 1) * gapY) / rows);
     gridX = page.margin.left;
   } else {
-    const wFit = (boxW - (cols - 1) * gapX) / cols;
-    const hFit = (boxH - (rows - 1) * gapY) / rows;
-    const side = Math.max(0.5, Math.min(wFit, hFit));
+    const ratio = cells.rowGapRatio != null ? Math.max(0, Number(cells.rowGapRatio) || 0) : null;
+    let side;
+    if (ratio != null) {
+      // 行间距按格高比例（作文本约 50%）：随纸张大小等比缩放，任何页面都能完整放下
+      const wFit = (boxW - (cols - 1) * gapX) / cols;
+      const hFit = boxH / (rows + (rows - 1) * ratio);
+      side = Math.max(0.5, Math.min(wFit, hFit));
+      gridGapY = side * ratio;
+    } else {
+      const maxGap = rows > 1 ? Math.max(0, (boxH - rows * 0.5) / (rows - 1)) : 0;
+      gridGapY = Math.min(gapY, maxGap);
+      const wFit = (boxW - (cols - 1) * gapX) / cols;
+      const hFit = (boxH - (rows - 1) * gridGapY) / rows;
+      side = Math.max(0.5, Math.min(wFit, hFit));
+    }
     cellW = side;
     cellH = side;
     const gridW = cols * cellW + (cols - 1) * gapX;
@@ -34,7 +47,7 @@ export function buildCellsLayout({ page, cells, em, glyphs }) {
 
   const cellBox = (r, c) => ({
     x: gridX + c * (cellW + gapX),
-    y: gridY + r * (cellH + gapY),
+    y: gridY + r * (cellH + gridGapY),
     w: cellW,
     h: cellH,
   });
@@ -127,6 +140,15 @@ export function buildCellsLayout({ page, cells, em, glyphs }) {
       pos++;
     };
 
+    const writeChars = (chars) => {
+      for (const ch of chars) {
+        if (ch === ' ' || ch === '\u3000' || ch === '\u00a0') pos += 1;
+        else if (ch === '\t') pos += 2;
+        else placeChar(ch);
+      }
+    };
+    let titlePending = cells.titleCenter === true;
+
     for (const para of paragraphs) {
       const chars = Array.from(para);
       if (!chars.length) {
@@ -135,12 +157,17 @@ export function buildCellsLayout({ page, cells, em, glyphs }) {
         pos += cols;
         continue;
       }
-      pos += indent;
-      for (const ch of chars) {
-        if (ch === ' ' || ch === '\u3000' || ch === '\u00a0') pos += 1;
-        else if (ch === '\t') pos += 2;
-        else placeChar(ch);
+      if (titlePending) {
+        // 首行标题居中（不缩进），之后段落恢复首行缩进
+        titlePending = false;
+        const lead = Math.max(0, Math.floor((cols - chars.length) / 2));
+        pos += lead;
+        writeChars(chars);
+        nextRowStart();
+        continue;
       }
+      pos += indent;
+      writeChars(chars);
       nextRowStart();
     }
     if (!pages.length) newPage();

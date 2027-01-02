@@ -43,7 +43,7 @@ const DEFAULT_SETTINGS = {
   svg: { scale: 100, name: '' },
   dxf: { scale: 100, name: '' },
   image: { mode: 'fill', threshold: 153, eps: 1.2, smooth: 2, scale: 100, invert: false, thin: true, spur: true, join: true, order: true, minLen: 4, linesPerMm: 3, direction: 'h', fitMode: 'physical', name: '' },
-  grid: { cols: 20, rows: 20, gapX: 0, gapY: 2.9, fontScale: 80, indent: 2 },
+  grid: { cols: 19, rows: 19, gapX: 0, rowGapPct: 50, fontScale: 80, indent: 2, titleCenter: true },
   tableData: '',
   tableRows: 20,
   tableScale: 60,
@@ -91,6 +91,11 @@ function loadSettings() {
       merged.skin = 'clean';
       merged.lightSkin = 'clean';
       merged.uiDefaultLight = true;
+    }
+    // 方格作文本适配：迁移一次为 19×19 作文本格（正方格 + 50% 行间距 + 首行标题居中）
+    if (!saved.gridComposition) {
+      merged.grid = { ...merged.grid, cols: 19, rows: 19, gapX: 0, rowGapPct: 50, fontScale: 80, indent: 2, titleCenter: true };
+      merged.gridComposition = true;
     }
     return merged;
   } catch {

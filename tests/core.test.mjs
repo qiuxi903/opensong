@@ -137,6 +137,40 @@ fontTest('格子作文本：正方格、分段缩进、标点居中、空格占�
   assert.equal(paged.pages[1].items.length, 1);
 });
 
+fontTest('格子作文本：19×19 行距格与首行标题居中', () => {
+  const font = new GFont(fontPath);
+  const glyphs = new Map();
+  for (const ch of '我的朋友在我认识的人中。') {
+    const g = font.glyph(ch.codePointAt(0));
+    if (g) glyphs.set(ch.codePointAt(0), g);
+  }
+  const page = { ...DEFAULT_PAGE, width: 190, height: 266, margin: { top: 22.4, right: 20, bottom: 25.9, left: 20 }, lineCount: 24 };
+  const grid = buildCellsLayout({
+    page, em: font.em, glyphs,
+    cells: { mode: 'grid', text: '我的朋友\n在我认识的人中。', cols: 19, rows: 19, gapX: 0, rowGapRatio: 0.5, fontScale: 80, indent: 2, titleCenter: true },
+  });
+  assert.ok(Math.abs(grid.cellW - grid.cellH) < 1e-9, '正方格');
+  assert.equal(grid.pages[0].cells.length, 361, '19×19 = 361 格');
+  // 列间无间隙、行间距 = 50% 格高
+  assert.ok(Math.abs((grid.pages[0].cells[1].x - grid.pages[0].cells[0].x) - grid.cellW) < 1e-9);
+  assert.ok(Math.abs((grid.pages[0].cells[19].y - grid.pages[0].cells[0].y) - grid.cellH * 1.5) < 1e-9);
+  assert.equal(grid.pages[0].items.length, 12);
+
+  const cellOf = (it) => {
+    const g = it.glyph;
+    const s = it.scale;
+    const cx = it.ox + (g.maxX - g.minX) * s / 2;
+    const cy = it.oy + ((g.minY + g.maxY) / 2) * s;
+    const box = grid.pages[0].cells.find((b) =>
+      Math.abs(cx - (b.x + b.w / 2)) < 1e-6 && Math.abs(cy - (b.y + b.h / 2)) < 1e-6);
+    return box ? [box.row, box.col] : null;
+  };
+  const pos = grid.pages[0].items.map(cellOf);
+  assert.deepEqual(pos[0], [0, 7], '4 字标题在 19 列中居中（从第 8 列起）');
+  assert.deepEqual(pos[3], [0, 10]);
+  assert.deepEqual(pos[4], [1, 2], '正文首行缩进 2 格');
+});
+
 fontTest('表格：TSV 解析与单元格排版', () => {
   const table = parseTable('姓名\t班级\n张三\t一班\n李四\t二班');
   assert.equal(table.length, 3);
