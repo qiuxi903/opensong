@@ -51,6 +51,18 @@ test('状态行解析', () => {
 });
 
 
+test('无归零开关：回工作原点发送 G0 X0 Y0', async () => {
+  const link = new GrblLink({});
+  link.connected = true;
+  link.sent = [];
+  link.rawWrite = async (text) => {
+    link.sent.push(text.trim());
+    if (text.includes('G0 X0 Y0')) setTimeout(() => link._ack(null), 0);
+  };
+  await link.homeWork();
+  assert.ok(link.sent.includes('G0 X0 Y0'));
+});
+
 test('Alarm 中止作业并解锁', async () => {
   const link = new GrblLink({});
   link.connected = true;

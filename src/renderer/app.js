@@ -669,9 +669,19 @@ function bindEvents() {
   });
   $('btn-zero').addEventListener('click', async () => { if (link?.connected) await link.setZero(); });
   $('btn-home').addEventListener('click', async () => {
-    if (!link?.connected) return;
-    if (state.fw?.$22 !== 1) { log('固件未启用原点寻找（$22=0），无法执行 $H 回零'); return; }
-    await link.home();
+    if (!link?.connected) return log('串口未连接');
+    if (state.fw?.$22 === 1) {
+      log('回机械原点（$H）');
+      const err = await link.home();
+      if (err) log(`回原点失败：${err}`);
+      return;
+    }
+    // 固件未启用原点寻找（通常无限位开关）：抬笔后移动到工作原点 X0 Y0
+    await link.pen(penCommands(state.settings.machine).up);
+    await new Promise((r) => setTimeout(r, 250));
+    const err = await link.homeWork();
+    if (err) log(`移动到工作原点失败：${err}`);
+    else log('固件未启用原点寻找（$22=0），已抬笔并移动到工作原点（X0 Y0）');
   });
   $('btn-pen-up').addEventListener('click', async () => { if (link?.connected) await link.pen(penCommands(state.settings.machine).up); });
   $('btn-pen-down').addEventListener('click', async () => { if (link?.connected) await link.pen(penCommands(state.settings.machine).down); });

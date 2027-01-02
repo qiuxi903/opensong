@@ -168,6 +168,8 @@ export class GrblLink {
 
   async setZero() { await this.sendLine('G10 P0 L20 X0 Y0 Z0'); await this.queryStatus(); }
   async home() { await this.sendLine('$H'); }
+  /** 无归零开关（$22=0）时回到工作原点 */
+  async homeWork() { await this.sendLine('G0 X0 Y0'); await this.queryStatus(); }
   async jog(dx, dy, feed = 2500) {
     const parts = [];
     if (dx) parts.push(`X${dx}`);
