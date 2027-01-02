@@ -670,18 +670,12 @@ function bindEvents() {
   $('btn-zero').addEventListener('click', async () => { if (link?.connected) await link.setZero(); });
   $('btn-home').addEventListener('click', async () => {
     if (!link?.connected) return log('串口未连接');
-    if (state.fw?.$22 === 1) {
-      log('回机械原点（$H）');
-      const err = await link.home();
-      if (err) log(`回原点失败：${err}`);
-      return;
-    }
-    // 固件未启用原点寻找（通常无限位开关）：抬笔后移动到工作原点 X0 Y0
+    // 回原点 = 抬笔后移动到工作原点 X0 Y0；不自动发 $H，避免无限位开关机型执行归零搜索导致笔上下乱动 / ALARM:9
     await link.pen(penCommands(state.settings.machine).up);
     await new Promise((r) => setTimeout(r, 250));
     const err = await link.homeWork();
-    if (err) log(`移动到工作原点失败：${err}`);
-    else log('固件未启用原点寻找（$22=0），已抬笔并移动到工作原点（X0 Y0）');
+    if (err) log(`回原点失败：${err}`);
+    else log('已抬笔并回到工作原点（X0 Y0）');
   });
   $('btn-pen-up').addEventListener('click', async () => { if (link?.connected) await link.pen(penCommands(state.settings.machine).up); });
   $('btn-pen-down').addEventListener('click', async () => { if (link?.connected) await link.pen(penCommands(state.settings.machine).down); });
@@ -1567,7 +1561,10 @@ async function toggleConnect() {
         $('m-state').textContent = st.state;
         $('m-pos').textContent = st.mpos ? st.mpos.map((n) => n.toFixed(2)).join(', ') : '—';
       },
-      line: (l) => { window.__lines = (window.__lines || 0) + 1; if (!l.startsWith('<') && l !== 'ok') log(l); },
+      line: (l) => {
+        window.__lines = (window.__lines || 0) + 1;
+        if (!l.startsWith('<') && l !== 'ok' && !l.startsWith('Grbl') && !l.startsWith('[')) log(l);
+      },
       notice: (n) => log(n),
       alarm: (line) => {
         log(`ALARM：${line}（作业已中止）`);
@@ -1583,6 +1580,13 @@ async function toggleConnect() {
     await link.connect($('serial-baud').value);
     log('已连接，已发送软复位');
     await new Promise((r) => setTimeout(r, 1800));
+    link.queryStatus();
+    await new Promise((r) => setTimeout(r, 300));
+    if (link.lastStatus?.state?.startsWith('Alarm') || link.alarm) {
+      log('机器处于 Alarm，自动解锁 $X');
+      await link.unlock().catch(() => {});
+      await new Promise((r) => setTimeout(r, 300));
+    }
     let cfg = await link.readSettings().catch(() => []);
     if (!cfg.length) {
       await new Promise((r) => setTimeout(r, 1200));
@@ -1591,11 +1595,6 @@ async function toggleConnect() {
     state.fw = Object.fromEntries(cfg.map((c) => [`$${c.key}`, c.value]));
     window.__fwDbg = { count: cfg.length, keys: Object.keys(state.fw).slice(0, 8) };
     renderFirmware(cfg);
-    await new Promise((r) => setTimeout(r, 500));
-    if (link.lastStatus?.state?.startsWith('Alarm') || link.alarm) {
-      log('机器处于 Alarm，自动解锁 $X');
-      await link.unlock().catch(() => {});
-    }
     if (state.fw.$22 !== undefined) {
       log(`固件参数已读取（${cfg.length} 项）：$30=${state.fw.$30} $31=${state.fw.$31} $100=${state.fw.$100} $101=${state.fw.$101} $110=${state.fw.$110} $22=${state.fw.$22}`);
     }
