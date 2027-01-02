@@ -667,7 +667,11 @@ function bindEvents() {
       await link.jog(dx * step, dy * step, state.settings.machine.jogSpeed);
     });
   });
-  $('btn-zero').addEventListener('click', async () => { if (link?.connected) await link.setZero(); });
+  $('btn-zero').addEventListener('click', async () => {
+    if (!link?.connected) return log('串口未连接');
+    const err = await link.setZero();
+    log(err ? `设为零点失败：${err}` : '已将当前位置设为工作原点（X0 Y0）');
+  });
   $('btn-home').addEventListener('click', async () => {
     if (!link?.connected) return log('串口未连接');
     // 回原点 = 抬笔后移动到工作原点 X0 Y0；不自动发 $H，避免无限位开关机型执行归零搜索导致笔上下乱动 / ALARM:9
