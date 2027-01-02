@@ -1,7 +1,7 @@
 {
   "name": "opensong",
   "productName": "OpenSong 书写机",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "写字机 / 雕刻机上位机：排版、单线笔画、G-code、串口控制",
   "type": "module",
   "main": "electron/main.js",
